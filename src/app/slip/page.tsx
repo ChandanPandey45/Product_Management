@@ -52,7 +52,7 @@ export default function SlipGeneratorPage() {
   const [vendorName, setVendorName] = useState('');
   const [contactPerson, setContactPerson] = useState('RajNath');
   const [vendorAddress, setVendorAddress] = useState('Near Mantri Awas, GomatiNagar , Lucknow (U.P) 226010');
-  const [vendorPhone, setVendorPhone] = useState('+91 962824188');
+  const [vendorPhone, setVendorPhone] = useState('+91 9628241888');
 
   // Document Info
   const [invoiceType, setInvoiceType] = useState('');
