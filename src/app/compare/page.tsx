@@ -1,116 +1,145 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import { useCompare } from '@/context/CompareContext';
 import { useCart } from '@/context/CartContext';
-import { SlidersHorizontal, Trash2, ShoppingBag, ArrowLeft, Star, CheckCircle2 } from 'lucide-react';
+import { SlidersHorizontal, Trash2, ShoppingBag, ArrowLeft, Star, CheckCircle2, X } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 
 export default function ComparePage() {
   const { compareList, removeFromCompare, clearCompare } = useCompare();
   const { addToCart } = useCart();
+  const [confirmClear, setConfirmClear] = useState(false);
 
   if (compareList.length === 0) {
     return (
-      <div className="py-20 text-center space-y-4 min-h-screen bg-slate-50 dark:bg-slate-950">
-        <SlidersHorizontal className="w-16 h-16 text-slate-300 mx-auto" />
-        <h2 className="text-2xl font-extrabold text-slate-800 dark:text-slate-200">No products added for comparison</h2>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Add up to 4 products from the catalogue to compare pricing, specs, and bulk deals.
-        </p>
-        <Link href="/products" className="inline-block px-6 py-3 bg-tranzita-600 text-white rounded-xl text-xs font-bold shadow">
-          Explore Products Catalog
-        </Link>
+      <div className="py-16 px-4 min-h-screen bg-background">
+        <div className="max-w-md mx-auto bg-card rounded-2xl border border-border p-10 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-muted text-muted-foreground flex items-center justify-center mx-auto">
+            <SlidersHorizontal className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-extrabold text-foreground">No products added for comparison</h2>
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+            Add up to 4 products from the catalogue to compare pricing, specs, and bulk deals.
+          </p>
+          <Button asChild>
+            <Link href="/products">Explore Products Catalog</Link>
+          </Button>
+        </div>
       </div>
     );
   }
 
+  const rowLabel = 'p-4 font-bold text-xs text-muted-foreground uppercase tracking-wider text-left align-middle sticky left-0 bg-card z-10';
+
   return (
-    <div className="py-10 bg-slate-50 dark:bg-slate-950 min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 space-y-8">
-        <div className="flex justify-between items-center">
+    <div className="py-8 sm:py-10 bg-background min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 space-y-6">
+        <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-              Product Comparison Matrix ({compareList.length}/4)
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">
+              Product Comparison <span className="text-muted-foreground font-bold">({compareList.length}/4)</span>
             </h1>
-            <p className="text-xs text-slate-500 mt-1">Compare specifications, bulk discounts & stock availability</p>
+            <p className="text-xs text-muted-foreground mt-1 font-medium">Compare specifications, bulk discounts & stock availability</p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button onClick={clearCompare} className="text-xs font-semibold text-rose-500 hover:underline">
-              Clear Matrix
-            </button>
-            <Link href="/products" className="text-xs font-bold text-tranzita-600 dark:text-tranzita-400 hover:underline flex items-center gap-1">
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Products
-            </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" asChild className="gap-1">
+              <Link href="/products"><ArrowLeft className="w-3.5 h-3.5" /> Back to Products</Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setConfirmClear(true)} className="text-destructive hover:text-destructive hover:bg-destructive/10 gap-1">
+              <Trash2 className="w-3.5 h-3.5" /> Clear
+            </Button>
           </div>
         </div>
 
-        {/* Matrix Grid */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm overflow-x-auto">
+        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
+            <caption className="sr-only">Side-by-side product comparison</caption>
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800">
-                <th className="p-4 w-44 font-bold text-slate-400 uppercase">Product Details</th>
+              <tr className="border-b border-border">
+                <th scope="col" className={rowLabel}>Product</th>
                 {compareList.map((prod) => (
-                  <th key={prod.id} className="p-4 min-w-[220px] text-center align-top">
+                  <th key={prod.id} scope="col" className="p-4 min-w-[210px] text-center align-top font-normal">
                     <div className="relative space-y-2">
                       <button
-                        onClick={() => removeFromCompare(prod.id)}
-                        className="absolute -top-2 -right-2 p-1 text-slate-400 hover:text-rose-500 bg-slate-100 dark:bg-slate-800 rounded-full"
+                        type="button"
+                        onClick={() => {
+                          removeFromCompare(prod.id);
+                          toast(`${prod.name} removed from compare`);
+                        }}
+                        aria-label={`Remove ${prod.name} from comparison`}
+                        className="absolute -top-1 -right-1 p-1.5 text-muted-foreground hover:text-destructive bg-muted rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <X className="w-3.5 h-3.5" />
                       </button>
-                      <img src={prod.images[0]} alt={prod.name} className="w-24 h-24 object-cover rounded-2xl mx-auto border" />
-                      <h4 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">{prod.name}</h4>
-                      <p className="text-[10px] text-tranzita-600 font-bold">{prod.brand}</p>
+                      <img src={prod.images[0]} alt={prod.name} className="w-24 h-24 object-cover rounded-xl mx-auto border border-border bg-muted" />
+                      <Link href={`/product/${prod.id}`} className="block font-bold text-sm text-foreground line-clamp-2 hover:text-primary transition-colors">
+                        {prod.name}
+                      </Link>
+                      <p className="text-[11px] text-primary font-bold">{prod.brand}</p>
                     </div>
                   </th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {/* Price Row */}
+            <tbody className="divide-y divide-border">
               <tr>
-                <td className="p-4 font-bold text-slate-500">Unit Price</td>
-                {compareList.map((p) => (
-                  <td key={p.id} className="p-4 text-center font-black text-sm text-slate-900 dark:text-white">
-                    ₹{Math.round(p.price * (1 - p.discountPercent / 100)).toLocaleString()}
-                  </td>
-                ))}
-              </tr>
-
-              {/* Stock Status */}
-              <tr>
-                <td className="p-4 font-bold text-slate-500">Stock Availability</td>
-                {compareList.map((p) => (
-                  <td key={p.id} className="p-4 text-center text-emerald-600 font-bold">
-                    <CheckCircle2 className="w-4 h-4 inline mr-1" /> {p.stock} Units
-                  </td>
-                ))}
-              </tr>
-
-              {/* Rating */}
-              <tr>
-                <td className="p-4 font-bold text-slate-500">User Rating</td>
-                {compareList.map((p) => (
-                  <td key={p.id} className="p-4 text-center font-bold text-amber-500">
-                    ★ {p.rating} ({p.reviewCount})
-                  </td>
-                ))}
-              </tr>
-
-              {/* Action Button */}
-              <tr>
-                <td className="p-4 font-bold text-slate-500">Action</td>
+                <th scope="row" className={rowLabel}>Unit Price</th>
                 {compareList.map((p) => (
                   <td key={p.id} className="p-4 text-center">
-                    <button
-                      onClick={() => addToCart(p, 1)}
-                      className="px-4 py-2 bg-tranzita-600 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1 shadow"
+                    <span className="font-black text-base text-foreground">₹{Math.round(p.price * (1 - p.discountPercent / 100)).toLocaleString('en-IN')}</span>
+                    {p.discountPercent > 0 && (
+                      <div className="mt-1"><Badge variant="success">{p.discountPercent}% off</Badge></div>
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <th scope="row" className={rowLabel}>Stock</th>
+                {compareList.map((p) => (
+                  <td key={p.id} className="p-4 text-center">
+                    {p.stock > 0 ? (
+                      <Badge variant="success" className="gap-1"><CheckCircle2 className="w-3 h-3" /> {p.stock} Units</Badge>
+                    ) : (
+                      <Badge variant="destructive">Out of stock</Badge>
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <th scope="row" className={rowLabel}>User Rating</th>
+                {compareList.map((p) => (
+                  <td key={p.id} className="p-4 text-center font-bold text-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" /> {p.rating}
+                      <span className="text-muted-foreground font-medium">({p.reviewCount})</span>
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <th scope="row" className={rowLabel}>Action</th>
+                {compareList.map((p) => (
+                  <td key={p.id} className="p-4 text-center">
+                    <Button
+                      size="sm"
+                      disabled={p.stock <= 0}
+                      onClick={() => {
+                        addToCart(p, 1);
+                        toast.success(`${p.name} added to cart`);
+                      }}
+                      className="gap-1.5"
                     >
-                      <ShoppingBag className="w-3.5 h-3.5" /> Add
-                    </button>
+                      <ShoppingBag className="w-3.5 h-3.5" /> Add to Cart
+                    </Button>
                   </td>
                 ))}
               </tr>
@@ -118,6 +147,19 @@ export default function ComparePage() {
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear comparison?"
+        description="All products will be removed from your comparison list."
+        confirmLabel="Clear All"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={() => {
+          clearCompare();
+          setConfirmClear(false);
+          toast('Comparison cleared');
+        }}
+      />
     </div>
   );
 }

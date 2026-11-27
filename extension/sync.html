@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tranzita Sync</title>
+  <link rel="stylesheet" href="sync.css">
+</head>
+<body>
+  <main>
+    <h1>Tranzita Sync</h1>
+    <p class="sub">Reads your orders in this browser and saves them to your Tranzita Expenses app.</p>
+
+    <section>
+      <h2>Your app</h2>
+      <label>App address
+        <input id="appUrl" type="url" placeholder="https://your-app.vercel.app" autocomplete="off">
+      </label>
+      <label>Import key (the IMPORT_SECRET value)
+        <input id="key" type="password" autocomplete="off">
+      </label>
+      <button id="test" type="button">Test connection</button>
+    </section>
+
+    <section>
+      <h2>Sync</h2>
+      <div class="row">
+        <label>From <input id="from" type="date" min="2026-06-01"></label>
+        <label>To <input id="to" type="date" min="2026-06-01"></label>
+      </div>
+      <label class="check">
+        <input id="preview" type="checkbox">
+        Preview only (read the orders but change nothing)
+      </label>
+      <div class="row">
+        <button id="blinkit" type="button" class="primary">Sync Blinkit</button>
+        <button id="amazon" type="button" class="primary">Sync Amazon</button>
+        <button id="stop" type="button" disabled>Stop</button>
+      </div>
+      <p class="hint">A new window opens for the shop. Keep it visible (not minimised) and keep this tab open.</p>
+      <progress id="bar" max="1" value="0" hidden></progress>
+      <p id="status" role="status"></p>
+      <pre id="log" aria-label="Sync log"></pre>
+    </section>
+  </main>
+  <script type="module" src="sync.js"></script>
+</body>
+</html>

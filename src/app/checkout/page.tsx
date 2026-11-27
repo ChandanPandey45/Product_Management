@@ -4,26 +4,29 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
-import {
-  CreditCard,
-  Building2,
-  CheckCircle2,
-  ShieldCheck,
-  QrCode,
-  Truck,
-  ArrowRight,
-  Sparkles
-} from 'lucide-react';
+import { CreditCard, Building2, ShieldCheck, QrCode, ArrowRight, ShoppingBag, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+
+type PaymentMethod = 'upi' | 'card' | 'net30' | 'netbanking' | 'cod';
+
+const PAYMENT_OPTIONS: { key: PaymentMethod; title: string; desc: string; Icon: typeof QrCode; color: string }[] = [
+  { key: 'upi', title: 'Instant UPI / QR Code', desc: 'Google Pay, PhonePe, Paytm, BHIM', Icon: QrCode, color: 'text-emerald-500' },
+  { key: 'net30', title: 'Corporate Net 30 Credit Line', desc: 'Pay via PO Invoice within 30 days', Icon: Building2, color: 'text-primary' },
+  { key: 'card', title: 'Corporate Credit & Debit Card', desc: 'Visa, Mastercard, RuPay, Amex', Icon: CreditCard, color: 'text-indigo-500' },
+  { key: 'netbanking', title: 'Net Banking', desc: 'HDFC, ICICI, SBI, Axis Bank', Icon: ShieldCheck, color: 'text-amber-500' },
+];
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart, clearCart, total, subtotal, gstTax, shippingFee } = useCart();
   const { user } = useAuth();
 
-  const [paymentMethod, setPaymentMethod] = useState<'upi' | 'card' | 'net30' | 'netbanking' | 'cod'>('upi');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Form Fields
   const [formData, setFormData] = useState({
     companyName: user?.companyName || 'Acme Global Corp',
     gstNumber: user?.gstNumber || '07AAAAA0000A1Z5',
@@ -48,312 +51,176 @@ export default function CheckoutPage() {
     setTimeout(() => {
       clearCart();
       setIsSubmitting(false);
+      toast.success('Order placed successfully');
       router.push('/track-order?orderId=TRZ-994821');
     }, 1500);
   };
 
   if (cart.length === 0) {
     return (
-      <div className="py-20 text-center space-y-4">
-        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-200">No items in cart for checkout</h2>
-        <button onClick={() => router.push('/products')} className="px-4 py-2 bg-tranzita-600 text-white rounded-xl text-xs font-semibold">
-          Return to Catalogue
-        </button>
+      <div className="py-16 px-4 min-h-screen bg-background">
+        <div className="max-w-md mx-auto bg-card rounded-2xl border border-border p-10 text-center space-y-4">
+          <div className="w-14 h-14 rounded-2xl bg-muted text-muted-foreground flex items-center justify-center mx-auto">
+            <ShoppingBag className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground">No items in cart for checkout</h2>
+          <p className="text-xs text-muted-foreground">Add a few products to your cart to place an order.</p>
+          <Button onClick={() => router.push('/products')}>Return to Catalogue</Button>
+        </div>
       </div>
     );
   }
 
+  const card = 'bg-card rounded-2xl p-5 sm:p-6 border border-border shadow-sm space-y-4';
+  const label = 'block text-xs text-muted-foreground font-semibold mb-1.5';
+
   return (
-    <div className="py-10 bg-slate-50 dark:bg-slate-950 min-h-screen">
+    <div className="py-8 sm:py-10 bg-background min-h-screen">
       <div className="max-w-7xl mx-auto px-4 space-y-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
-            Secure B2B Corporate Checkout
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">Instant GST Tax Invoice & PO Generation</p>
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-foreground">Secure B2B Corporate Checkout</h1>
+          <p className="text-xs text-muted-foreground mt-1 font-medium">Instant GST Tax Invoice & PO Generation</p>
         </div>
 
         <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Left Checkout Details (7 cols) */}
           <div className="lg:col-span-7 space-y-6">
-            {/* Company & GST Details */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <section className={card}>
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <div className="flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-tranzita-600" />
-                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
-                    Corporate Billing & GST Details
-                  </h3>
+                  <Building2 className="w-5 h-5 text-primary" />
+                  <h2 className="font-bold text-foreground text-base">Corporate Billing & GST Details</h2>
                 </div>
-                <span className="text-[10px] bg-tranzita-100 text-tranzita-700 font-bold px-2 py-0.5 rounded">
-                  GST Invoice Enabled
-                </span>
+                <Badge variant="info" className="hidden sm:inline-flex">GST Invoice Enabled</Badge>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">Company Legal Name</label>
-                  <input
-                    type="text"
-                    name="companyName"
-                    required
-                    value={formData.companyName}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500"
-                  />
+                  <label htmlFor="companyName" className={label}>Company Legal Name</label>
+                  <Input id="companyName" name="companyName" required value={formData.companyName} onChange={handleChange} autoComplete="organization" />
                 </div>
-
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">GSTIN Tax Number</label>
-                  <input
-                    type="text"
-                    name="gstNumber"
-                    required
-                    value={formData.gstNumber}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500 uppercase"
-                  />
+                  <label htmlFor="gstNumber" className={label}>GSTIN Tax Number</label>
+                  <Input id="gstNumber" name="gstNumber" required value={formData.gstNumber} onChange={handleChange} className="uppercase" />
                 </div>
-
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">Contact Person Name</label>
-                  <input
-                    type="text"
-                    name="contactPerson"
-                    required
-                    value={formData.contactPerson}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500"
-                  />
+                  <label htmlFor="contactPerson" className={label}>Contact Person Name</label>
+                  <Input id="contactPerson" name="contactPerson" required value={formData.contactPerson} onChange={handleChange} autoComplete="name" />
                 </div>
-
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">Purchase Order (PO) No. (Optional)</label>
-                  <input
-                    type="text"
-                    name="poNumber"
-                    value={formData.poNumber}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500"
-                  />
+                  <label htmlFor="poNumber" className={label}>Purchase Order (PO) No. (Optional)</label>
+                  <Input id="poNumber" name="poNumber" value={formData.poNumber} onChange={handleChange} />
                 </div>
-
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">Work Email Address</label>
-                  <input
-                    type="email"
-                    name="email"
-                    required
-                    value={formData.email}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500"
-                  />
+                  <label htmlFor="email" className={label}>Work Email Address</label>
+                  <Input id="email" type="email" name="email" required value={formData.email} onChange={handleChange} autoComplete="email" />
                 </div>
-
                 <div>
-                  <label className="block text-slate-600 dark:text-slate-400 font-semibold mb-1">Phone Number</label>
-                  <input
-                    type="text"
-                    name="phone"
-                    required
-                    value={formData.phone}
-                    onChange={handleChange}
-                    className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500"
-                  />
+                  <label htmlFor="phone" className={label}>Phone Number</label>
+                  <Input id="phone" type="tel" name="phone" required value={formData.phone} onChange={handleChange} autoComplete="tel" />
                 </div>
               </div>
 
-              {/* Shipping Address */}
-              <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-                <h4 className="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider">
-                  Office Shipping Address
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="pt-4 border-t border-border space-y-3">
+                <h3 className="font-bold text-foreground text-xs uppercase tracking-wider">Office Shipping Address</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="sm:col-span-3">
-                    <input
-                      type="text"
-                      name="address"
-                      required
-                      value={formData.address}
-                      onChange={handleChange}
-                      placeholder="Street Address / Floor / Tech Park"
-                      className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl"
-                    />
+                    <Input name="address" required value={formData.address} onChange={handleChange} placeholder="Street Address / Floor / Tech Park" aria-label="Street address" autoComplete="street-address" />
                   </div>
-                  <div>
-                    <input
-                      type="text"
-                      name="city"
-                      required
-                      value={formData.city}
-                      onChange={handleChange}
-                      placeholder="City"
-                      className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      name="state"
-                      required
-                      value={formData.state}
-                      onChange={handleChange}
-                      placeholder="State"
-                      className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl"
-                    />
-                  </div>
-                  <div>
-                    <input
-                      type="text"
-                      name="pincode"
-                      required
-                      value={formData.pincode}
-                      onChange={handleChange}
-                      placeholder="Pincode"
-                      className="w-full p-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl"
-                    />
-                  </div>
+                  <Input name="city" required value={formData.city} onChange={handleChange} placeholder="City" aria-label="City" />
+                  <Input name="state" required value={formData.state} onChange={handleChange} placeholder="State" aria-label="State" />
+                  <Input name="pincode" required value={formData.pincode} onChange={handleChange} placeholder="Pincode" aria-label="Pincode" inputMode="numeric" />
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Payment Method Selector */}
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base border-b border-slate-100 dark:border-slate-800 pb-3">
-                Select Payment Mode
-              </h3>
+            <section className={card}>
+              <h2 id="payment-heading" className="font-bold text-foreground text-base border-b border-border pb-3">Select Payment Mode</h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {/* UPI Option */}
-                <div
-                  onClick={() => setPaymentMethod('upi')}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    paymentMethod === 'upi'
-                      ? 'border-tranzita-600 bg-tranzita-50/50 dark:bg-slate-800 shadow'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <QrCode className="w-5 h-5 text-emerald-600" />
-                    <input type="radio" checked={paymentMethod === 'upi'} readOnly />
-                  </div>
-                  <h4 className="font-bold text-slate-900 dark:text-white">Instant UPI / QR Code</h4>
-                  <p className="text-[10px] text-slate-500">Google Pay, PhonePe, Paytm, BHIM</p>
-                </div>
-
-                {/* Net 30 Credit PO Option */}
-                <div
-                  onClick={() => setPaymentMethod('net30')}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    paymentMethod === 'net30'
-                      ? 'border-tranzita-600 bg-tranzita-50/50 dark:bg-slate-800 shadow'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <Building2 className="w-5 h-5 text-tranzita-600" />
-                    <input type="radio" checked={paymentMethod === 'net30'} readOnly />
-                  </div>
-                  <h4 className="font-bold text-slate-900 dark:text-white">Corporate Net 30 Credit Line</h4>
-                  <p className="text-[10px] text-slate-500">Pay via PO Invoice within 30 days</p>
-                </div>
-
-                {/* Credit / Debit Card Option */}
-                <div
-                  onClick={() => setPaymentMethod('card')}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    paymentMethod === 'card'
-                      ? 'border-tranzita-600 bg-tranzita-50/50 dark:bg-slate-800 shadow'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <CreditCard className="w-5 h-5 text-indigo-600" />
-                    <input type="radio" checked={paymentMethod === 'card'} readOnly />
-                  </div>
-                  <h4 className="font-bold text-slate-900 dark:text-white">Corporate Credit & Debit Card</h4>
-                  <p className="text-[10px] text-slate-500">Visa, Mastercard, RuPay, Amex</p>
-                </div>
-
-                {/* Net Banking */}
-                <div
-                  onClick={() => setPaymentMethod('netbanking')}
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    paymentMethod === 'netbanking'
-                      ? 'border-tranzita-600 bg-tranzita-50/50 dark:bg-slate-800 shadow'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <ShieldCheck className="w-5 h-5 text-amber-500" />
-                    <input type="radio" checked={paymentMethod === 'netbanking'} readOnly />
-                  </div>
-                  <h4 className="font-bold text-slate-900 dark:text-white">Net Banking</h4>
-                  <p className="text-[10px] text-slate-500">HDFC, ICICI, SBI, Axis Bank</p>
-                </div>
+              <div role="radiogroup" aria-labelledby="payment-heading" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {PAYMENT_OPTIONS.map(({ key, title, desc, Icon, color }) => {
+                  const active = paymentMethod === key;
+                  return (
+                    <label
+                      key={key}
+                      className={`p-4 rounded-2xl border cursor-pointer transition-all block focus-within:ring-2 focus-within:ring-ring ${
+                        active ? 'border-primary bg-primary/5 shadow-sm' : 'border-border hover:border-primary/40 hover:bg-muted/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-2">
+                        <Icon className={`w-5 h-5 ${color}`} />
+                        <input
+                          type="radio"
+                          name="paymentMethod"
+                          value={key}
+                          checked={active}
+                          onChange={() => setPaymentMethod(key)}
+                          className="w-4 h-4 accent-primary"
+                        />
+                      </div>
+                      <h4 className="font-bold text-sm text-foreground">{title}</h4>
+                      <p className="text-[11px] text-muted-foreground">{desc}</p>
+                    </label>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           </div>
 
-          {/* Right Summary & Submit Order (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-              <h3 className="font-extrabold text-slate-900 dark:text-white text-base pb-3 border-b border-slate-100 dark:border-slate-800">
-                Order Line Items ({cart.length})
-              </h3>
+          <div className="lg:col-span-5">
+            <div className={`${card} lg:sticky lg:top-24`}>
+              <h2 className="font-extrabold text-foreground text-base pb-3 border-b border-border">Order Line Items ({cart.length})</h2>
 
               <div className="space-y-3 max-h-60 overflow-y-auto pr-1">
                 {cart.map((item) => (
-                  <div key={item.product.id} className="flex justify-between items-center text-xs">
-                    <div className="flex items-center gap-2">
-                      <img src={item.product.images[0]} alt="p" className="w-10 h-10 object-cover rounded-lg border" />
-                      <div>
-                        <p className="font-bold text-slate-900 dark:text-white line-clamp-1">{item.product.name}</p>
-                        <p className="text-[10px] text-slate-400">Qty: {item.quantity}</p>
+                  <div key={item.product.id} className="flex justify-between items-center gap-3 text-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={item.product.images[0]} alt={item.product.name} className="w-10 h-10 object-cover rounded-lg border border-border bg-muted flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="font-bold text-foreground line-clamp-1">{item.product.name}</p>
+                        <p className="text-[10px] text-muted-foreground">Qty: {item.quantity}</p>
                       </div>
                     </div>
-                    <span className="font-bold text-slate-800 dark:text-slate-200">
-                      ₹{Math.round(item.product.price * (1 - item.product.discountPercent / 100) * item.quantity).toLocaleString()}
+                    <span className="font-bold text-foreground flex-shrink-0">
+                      ₹{Math.round(item.product.price * (1 - item.product.discountPercent / 100) * item.quantity).toLocaleString('en-IN')}
                     </span>
                   </div>
                 ))}
               </div>
 
-              {/* Price Breakdown */}
-              <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div className="space-y-2 text-xs text-muted-foreground pt-3 border-t border-border">
                 <div className="flex justify-between">
                   <span>Items Subtotal</span>
-                  <span>₹{subtotal.toLocaleString()}</span>
+                  <span className="text-foreground font-semibold">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex justify-between text-slate-400">
+                <div className="flex justify-between">
                   <span>GST 18% Tax</span>
-                  <span>+₹{gstTax.toLocaleString()}</span>
+                  <span>+₹{gstTax.toLocaleString('en-IN')}</span>
                 </div>
-                <div className="flex justify-between text-slate-400">
+                <div className="flex justify-between">
                   <span>Shipping</span>
-                  <span>{shippingFee === 0 ? 'FREE' : `₹${shippingFee}`}</span>
+                  <span>{shippingFee === 0 ? <b className="text-emerald-600 dark:text-emerald-400">FREE</b> : `₹${shippingFee}`}</span>
                 </div>
-
-                <div className="flex justify-between text-lg font-black text-slate-900 dark:text-white pt-2 border-t border-slate-100 dark:border-slate-800">
+                <div className="flex justify-between text-lg font-black text-foreground pt-3 border-t border-border">
                   <span>Grand Total</span>
-                  <span className="text-tranzita-600 dark:text-tranzita-400">₹{total.toLocaleString()}</span>
+                  <span className="text-primary">₹{total.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4 bg-tranzita-600 hover:bg-tranzita-700 disabled:opacity-50 text-white font-extrabold text-center rounded-2xl text-xs shadow-xl transition-all flex items-center justify-center gap-2"
-              >
+              <Button type="submit" size="lg" disabled={isSubmitting} className="w-full gap-2 text-sm">
                 {isSubmitting ? (
-                  <span>Processing B2B Order...</span>
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Processing B2B Order...
+                  </>
                 ) : (
                   <>
-                    <span>Confirm & Authorize Order (₹{total.toLocaleString()})</span>
+                    <span>Confirm & Authorize (₹{total.toLocaleString('en-IN')})</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
-              </button>
+              </Button>
+              <p className="text-[11px] text-muted-foreground text-center flex items-center justify-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" /> Secure checkout with GST tax invoice
+              </p>
             </div>
           </div>
         </form>

@@ -1,1 +1,63 @@
 # Office_Supplies
+
+## Fruit spreadsheet import
+
+Fruit imports save all new dates together. Matching saved entries are left unchanged,
+including their payment status; re-importing the same sheet does not add them again.
+If an existing date has different items, the import stops without changing the database.
+Previously saved duplicate entries are not removed automatically.
+
+## Order sync
+
+A sync only adds orders that are not in the database yet, within the chosen date range
+(1 June 2026 until today). Saved records are never updated or deleted, so a later
+refund or correction at the shop must be edited in the ledger by hand. Extraction
+errors leave the database unchanged.
+
+There are two ways to sync:
+
+| Where the app runs | Use |
+| --- | --- |
+| Vercel (or anywhere hosted) | The **Tranzita Sync** browser extension in `extension/` |
+| Your own PC (`npm run dev`) | The sync buttons in the app (needs Python and Chrome), or the extension |
+
+## Deploy to Vercel
+
+1. Push the project to GitHub and import it in Vercel.
+2. Add these environment variables in Vercel: `DATABASE_URL` (the Neon **pooled**
+   connection string), `IMPORT_SECRET` (a long random value) and the
+   `NEXT_PUBLIC_FIREBASE_*` values from `.env`.
+3. Deploy. Run `npx prisma db push` from your PC whenever `prisma/schema.prisma` changes.
+
+The app has no login yet: anyone who knows the address can open and edit the data.
+Keep the address private, or turn on Vercel's Deployment Protection. Protected
+(preview) addresses also block the extension, so give it the public production address.
+
+## Browser extension
+
+Install (Chrome or Edge, once):
+
+1. Open `chrome://extensions` (Edge: `edge://extensions`).
+2. Turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `extension` folder of this project.
+4. Pin **Tranzita Sync** to the toolbar.
+
+Use:
+
+1. Click the extension icon. A sync page opens.
+2. Enter your app address (`https://your-app.vercel.app`) and the import key (the
+   `IMPORT_SECRET` value), then **Test connection**.
+3. For the first run, tick **Preview only**: orders are read and counted, nothing changes.
+4. Click **Sync Blinkit** or **Sync Amazon**. Log in to the shop in the window that
+   opens if asked. Keep that window visible and the sync page open.
+
+If some orders fail, nothing is uploaded. Click sync again within 24 hours and only
+the failed orders are read again. After editing files in `extension/`, press the
+reload button on the extensions page.
+
+## Tests
+
+```
+node --test tests/sync-replacement.test.cjs tests/extension-parse.test.mjs
+python tests/test_item_lines.py
+```

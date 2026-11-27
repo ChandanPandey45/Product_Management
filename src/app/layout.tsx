@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './chart-tokens.css';
+import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { KhataProvider } from '@/context/KhataContext';
@@ -9,9 +11,10 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 
 export const metadata: Metadata = {
-  title: 'Tranzita Khata | Office Expense & Vendor Ledger Tracker',
-  description: 'Tranzita Systems Workplace Khata Book and Expense Tracker. Track office supply spending, pending vendor balances, category budgets, and 18% GST tax credits.',
-  keywords: ['Tranzita Khata', 'Office Expense Tracker', 'Vendor Ledger', 'Workplace Supplies', 'GST Tax Credit'],
+  title: 'Tranzita Expenses | Office Expense & Vendor Ledger Tracker',
+  description: 'Tranzita Systems Workplace Expense Tracker. Track office supply spending, pending vendor balances, category budgets, and 18% GST tax credits.',
+  keywords: ['Tranzita Expenses', 'Office Expense Tracker', 'Vendor Ledger', 'Workplace Supplies', 'GST Tax Credit'],
+  icons: { icon: '/logo-mark.svg' },
 };
 
 export default function RootLayout({
@@ -27,6 +30,7 @@ export default function RootLayout({
             <KhataProvider>
               <CartProvider>
                 <CompareProvider>
+                  <Toaster position="top-right" richColors closeButton />
                   <div className="flex flex-col min-h-screen">
                     <Header />
                     <main className="flex-1">{children}</main>

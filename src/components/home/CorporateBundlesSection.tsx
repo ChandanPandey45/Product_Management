@@ -2,9 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Package, Check, ShoppingBag, ArrowRight, Sparkles } from 'lucide-react';
+import { toast } from 'sonner';
+import { Check, ShoppingBag, ArrowRight, Sparkles } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { PRODUCTS } from '@/data/productsData';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export function CorporateBundlesSection() {
   const { addToCart } = useCart();
@@ -45,30 +48,28 @@ export function CorporateBundlesSection() {
   const handleAddBundle = (bundle: typeof BUNDLES[0]) => {
     const matchedProd = PRODUCTS.find((p) => p.name.includes(bundle.itemNames[0])) || PRODUCTS[0];
     addToCart(matchedProd, 1);
+    toast.success(`${bundle.title} added to cart`);
   };
 
   return (
-    <section className="py-16 bg-slate-50 dark:bg-slate-900/60 transition-colors">
+    <section className="py-14 sm:py-16 bg-muted/40 transition-colors">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold uppercase tracking-wider mb-2">
+            <Badge variant="success" className="gap-1.5 px-3 py-1 uppercase tracking-wider mb-2">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Frequently Bought Together</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            </Badge>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">
               Pre-Configured Corporate Bundles
             </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
+            <p className="text-sm text-muted-foreground mt-1 max-w-xl">
               Save time with bundled workplace packs tailored for team pantries, new employee onboarding, and hygiene maintenance.
             </p>
           </div>
 
-          <Link
-            href="/rfq"
-            className="text-xs font-bold text-tranzita-600 dark:text-tranzita-400 hover:underline flex items-center gap-1"
-          >
+          <Link href="/rfq" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
             <span>Custom Bundle RFQ</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
@@ -79,64 +80,48 @@ export function CorporateBundlesSection() {
           {BUNDLES.map((bundle) => (
             <div
               key={bundle.id}
-              className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+              className="bg-card rounded-2xl overflow-hidden border border-border/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col"
             >
-              {/* Image */}
-              <div className="relative h-48 w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
-                <img
-                  src={bundle.image}
-                  alt={bundle.title}
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative h-48 w-full overflow-hidden bg-muted">
+                <img src={bundle.image} alt="" loading="lazy" className="w-full h-full object-cover" />
                 <span className="absolute top-3 right-3 bg-emerald-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow">
                   Save {bundle.discount}%
                 </span>
               </div>
 
-              {/* Body */}
-              <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
+              <div className="p-6 flex-1 flex flex-col justify-between gap-4">
                 <div>
-                  <h3 className="font-bold text-lg text-slate-900 dark:text-white mb-1">
-                    {bundle.title}
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
-                    {bundle.description}
-                  </p>
+                  <h3 className="font-bold text-lg text-foreground mb-1">{bundle.title}</h3>
+                  <p className="text-xs text-muted-foreground leading-relaxed mb-4">{bundle.description}</p>
 
-                  <div className="space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-700">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                      Included Line Items:
+                  <div className="space-y-1.5 pt-3 border-t border-border">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                      Included Line Items
                     </span>
-                    {bundle.itemNames.map((item, i) => (
-                      <div key={i} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
-                        <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        <span>{item}</span>
-                      </div>
-                    ))}
+                    <ul className="space-y-1.5">
+                      {bundle.itemNames.map((item) => (
+                        <li key={item} className="flex items-center gap-2 text-xs text-foreground">
+                          <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
                 </div>
 
-                {/* Footer Price & Add */}
-                <div className="pt-4 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
+                <div className="pt-4 border-t border-border flex items-center justify-between gap-3">
                   <div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-black text-slate-900 dark:text-white">
-                        ₹{bundle.price.toLocaleString()}
-                      </span>
-                      <span className="text-xs text-slate-400 line-through">
-                        ₹{bundle.originalPrice}
-                      </span>
+                      <span className="text-2xl font-black text-foreground">₹{bundle.price.toLocaleString('en-IN')}</span>
+                      <span className="text-xs text-muted-foreground line-through">₹{bundle.originalPrice.toLocaleString('en-IN')}</span>
                     </div>
-                    <span className="text-[10px] text-emerald-600 font-bold">Includes 18% GST</span>
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Includes 18% GST</span>
                   </div>
 
-                  <button
-                    onClick={() => handleAddBundle(bundle)}
-                    className="px-4 py-2.5 bg-tranzita-600 hover:bg-tranzita-700 text-white font-bold rounded-xl text-xs flex items-center gap-1.5 shadow"
-                  >
+                  <Button size="sm" onClick={() => handleAddBundle(bundle)} className="gap-1.5">
                     <ShoppingBag className="w-4 h-4" />
                     <span>Add Bundle</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>

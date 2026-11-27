@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState } from 'react';
+import { toast } from 'sonner';
 import { ProductType } from '@/data/productsData';
 
 interface CompareContextType {
@@ -24,7 +25,7 @@ export function CompareProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
     if (compareList.length >= 4) {
-      alert('You can compare a maximum of 4 products at a time.');
+      toast.error('You can compare a maximum of 4 products at a time.');
       return false;
     }
     setCompareList((prev) => [...prev, product]);

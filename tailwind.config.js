@@ -17,6 +17,10 @@ module.exports = {
       },
     },
     extend: {
+      maxWidth: {
+        // The page width. On wide screens it grows to 90% of the window instead of stopping at 1280px.
+        '7xl': 'max(80rem, 90%)',
+      },
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['JetBrains Mono', 'Courier New', 'monospace'],

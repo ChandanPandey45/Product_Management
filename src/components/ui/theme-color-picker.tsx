@@ -117,7 +117,7 @@ export function ThemeColorPicker() {
         title="Customize Shadcn Theme Colors"
       >
         <Palette className="w-4 h-4 text-primary animate-pulse" />
-        <span className="hidden sm:inline">Theme Colors</span>
+        <span className="hidden 2xl:inline">Theme Colors</span>
         <span className="w-2.5 h-2.5 rounded-full bg-primary" />
       </Button>
 

@@ -2,20 +2,45 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Building2, Download, ShieldCheck, CreditCard, Truck, Users, ArrowRight, FileText } from 'lucide-react';
+import { toast } from 'sonner';
+import { Building2, Download, ShieldCheck, CreditCard, Users, FileText } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+
+const PERKS = [
+  {
+    Icon: CreditCard,
+    tone: 'bg-primary/10 text-primary',
+    title: 'Net 30 Payment Terms',
+    text: 'Order supplies instantly and settle payments via PO billing cycles within 30 days. Simplified cash flow for finance teams.',
+  },
+  {
+    Icon: ShieldCheck,
+    tone: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+    title: 'Automated GST Compliance',
+    text: 'Every invoice contains valid GSTIN tax credits for full input tax credit (ITC) claims across all 13 categories.',
+  },
+  {
+    Icon: Users,
+    tone: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+    title: 'Dedicated Account Manager',
+    text: 'Get single-point contact support for recurring orders, customized bulk pricing, and emergency delivery requests.',
+  },
+];
 
 export default function CorporatePage() {
   const handleDownloadCatalogue = () => {
-    alert('Tranzita Systems Corporate Procurement Catalogue 2026 (PDF) download started!');
+    toast.success('Tranzita Systems Corporate Procurement Catalogue 2026 (PDF) download started.');
   };
 
   return (
-    <div className="py-12 bg-slate-50 dark:bg-slate-950 min-h-screen">
-      <div className="max-w-7xl mx-auto px-4 space-y-12">
+    <div className="py-10 sm:py-12 bg-background min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 space-y-10">
         {/* Header Hero */}
-        <div className="bg-gradient-to-r from-corporate-navy via-slate-900 to-tranzita-950 rounded-3xl p-8 lg:p-12 text-white shadow-2xl relative overflow-hidden">
+        <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-800 rounded-3xl p-8 lg:p-12 text-white shadow-xl relative overflow-hidden border border-border">
+          <div className="absolute -top-12 -right-12 w-80 h-80 rounded-full bg-primary/20 blur-3xl pointer-events-none" aria-hidden="true" />
           <div className="max-w-2xl space-y-4 relative z-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-tranzita-500/20 text-tranzita-300 text-xs font-bold uppercase tracking-wider border border-tranzita-500/30">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/20 text-sky-300 text-xs font-bold uppercase tracking-wider border border-primary/30">
               <Building2 className="w-4 h-4" />
               <span>Enterprise Procurement Partner</span>
             </div>
@@ -26,57 +51,40 @@ export default function CorporatePage() {
               Empowering over 1,500+ enterprises across India with consolidated monthly billing, volume tier discounts, dedicated account managers, and scheduled breakroom restocks.
             </p>
 
-            <div className="flex flex-wrap gap-4 pt-4">
-              <button
-                onClick={handleDownloadCatalogue}
-                className="px-6 py-3.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold rounded-2xl text-xs flex items-center gap-2 shadow-lg transition-transform hover:scale-105"
-              >
+            <div className="flex flex-wrap gap-3 pt-4">
+              <Button size="lg" onClick={handleDownloadCatalogue} className="gap-2">
                 <Download className="w-4 h-4" />
                 <span>Download Product Catalogue (PDF)</span>
-              </button>
+              </Button>
 
-              <Link
-                href="/rfq"
-                className="px-6 py-3.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-2xl text-xs border border-white/20 flex items-center gap-2"
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="gap-2 border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
               >
-                <FileText className="w-4 h-4" />
-                <span>Submit RFQ Quote</span>
-              </Link>
+                <Link href="/rfq">
+                  <FileText className="w-4 h-4" />
+                  <span>Submit RFQ Quote</span>
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
 
         {/* Corporate Perks Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-tranzita-100 text-tranzita-600 flex items-center justify-center font-bold">
-              <CreditCard className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Net 30 Payment Terms</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Order supplies instantly and settle payments via PO billing cycles within 30 days. Simplified cash flow for finance teams.
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Automated GST Compliance</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Every invoice contains valid GSTIN tax credits for full input tax credit (ITC) claims across all 13 categories.
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center font-bold">
-              <Users className="w-6 h-6" />
-            </div>
-            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">Dedicated Account Manager</h3>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Get single-point contact support for recurring orders, customized bulk pricing, and emergency delivery requests.
-            </p>
-          </div>
+          {PERKS.map(({ Icon, tone, title, text }) => (
+            <Card key={title}>
+              <CardContent className="p-6 space-y-3">
+                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${tone}`}>
+                  <Icon className="w-6 h-6" aria-hidden="true" />
+                </div>
+                <h3 className="font-extrabold text-foreground text-base">{title}</h3>
+                <p className="text-xs text-muted-foreground leading-relaxed">{text}</p>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       </div>
     </div>

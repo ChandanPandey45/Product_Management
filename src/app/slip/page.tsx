@@ -2,6 +2,8 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useKhata } from '@/context/KhataContext';
 import { PRODUCTS, ProductType } from '@/data/productsData';
 import {
@@ -97,11 +99,34 @@ export default function SlipGeneratorPage() {
 
   // Styling & UI States
   const [fontMode, setFontMode] = useState<'classic' | 'handwritten' | 'modern'>('classic');
-  const [savedSuccess, setSavedSuccess] = useState(false);
   const [activeSearchRowId, setActiveSearchRowId] = useState<string | null>(null);
   const [isCatalogModalOpen, setIsCatalogModalOpen] = useState(false);
   const [catalogSearchQuery, setCatalogSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  // Check for auto-imported pending fruit slip items from localStorage
+  useEffect(() => {
+    try {
+      const storedDataStr = localStorage.getItem('tranzita_pending_slip_items');
+      if (storedDataStr) {
+        const payload = JSON.parse(storedDataStr);
+        if (payload.vendorName) setVendorName(payload.vendorName);
+        if (payload.invoiceType) setInvoiceType(payload.invoiceType);
+        if (payload.topDateNotes) setTopDateNotes(payload.topDateNotes);
+        if (payload.items && Array.isArray(payload.items) && payload.items.length > 0) {
+          setItems(payload.items);
+        }
+
+        const d = new Date();
+        const todayStr = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        setInvoiceDate(payload.invoiceDate || todayStr);
+
+        localStorage.removeItem('tranzita_pending_slip_items');
+      }
+    } catch (err) {
+      console.error('Failed to parse pending slip items:', err);
+    }
+  }, []);
 
   // Canvas Drawing Handlers
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
@@ -290,14 +315,9 @@ export default function SlipGeneratorPage() {
     setVendorName('RajNath Fruits Shop');
     setContactPerson('Raj Nath');
     setVendorAddress('Near Mantri Awas, GomtiNagar Lucknow');
-    setVendorPhone('+91 9628241888');
-    setTopDateNotes('03-06-2026   14-06-2026   15-06-2026   17-06-26');
-    setItems([
-      { id: '1', sNo: '1.', itemName: 'Banana', quantity: 8, unit: 'Dozen', rate: 70, total: 560 },
-      { id: '2', sNo: '"', itemName: '"', quantity: 36, unit: '"', rate: 80, total: 2880 },
-      { id: '3', sNo: '2.', itemName: 'Melon', quantity: 4, unit: 'Kg', rate: 50, total: 200 },
-      { id: '4', sNo: '3.', itemName: 'Water Melon', quantity: 8, unit: 'Kg', rate: 30, total: 240 },
-    ]);
+    setInvoiceType('INVOICE');
+    setTopDateNotes('');
+    setItems([]);
     setSignatureText('RajNath');
     setSignatureType('original-photo');
     setSignatureFont('vibes');
@@ -335,7 +355,7 @@ export default function SlipGeneratorPage() {
   const handleSaveToKhata = () => {
     const validItems = items.filter(i => i.itemName.trim() !== '');
     if (validItems.length === 0 || grandTotal <= 0) {
-      alert('Please add at least one valid product item with quantity and rate before saving to Khata.');
+      toast.error('Add at least one valid item with quantity and rate before saving to Expenses.');
       return;
     }
 
@@ -357,8 +377,9 @@ export default function SlipGeneratorPage() {
       gstAmount: 0,
     });
 
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 4000);
+    toast.success('Slip saved to Expenses', {
+      action: { label: 'View Expenses', onClick: () => { window.location.href = '/expenses'; } },
+    });
   };
 
   // Catalog filtering
@@ -373,7 +394,7 @@ export default function SlipGeneratorPage() {
   const categoriesList = Array.from(new Set(PRODUCTS.map(p => p.categoryName)));
 
   return (
-    <div className="bg-slate-50 dark:bg-slate-950 min-h-screen pb-20">
+    <div className="bg-background min-h-screen pb-20">
 
       {/* ── Print-only styling rules ── */}
       <style jsx global>{`
@@ -460,7 +481,7 @@ export default function SlipGeneratorPage() {
               Invoice &amp; Purchase Slip Generator
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Add products dynamically, search product catalog, and format realistic paper purchase receipts for your Khata ledger.
+              Add products dynamically, search product catalog, and format realistic paper purchase receipts for your expense ledger.
             </p>
           </div>
 
@@ -475,7 +496,7 @@ export default function SlipGeneratorPage() {
               onClick={handleSaveToKhata}
               className="btn-secondary text-xs px-4 py-2.5 flex items-center gap-2"
             >
-              <Save className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Save to Khata
+              <Save className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> Save to Expenses
             </button>
             <button
               onClick={handlePrint}
@@ -485,19 +506,6 @@ export default function SlipGeneratorPage() {
             </button>
           </div>
         </div>
-
-        {/* Success Alert Banner */}
-        {savedSuccess && (
-          <div className="no-print bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 px-4 py-3 rounded-2xl flex items-center justify-between animate-fade-in shadow-sm">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              Slip transaction saved successfully to Khata Ledger!
-            </div>
-            <Link href="/expenses" className="text-xs font-bold underline hover:text-emerald-900">
-              View Expenses &rarr;
-            </Link>
-          </div>
-        )}
 
         {/* ── Preset Toolbar & Clear Actions ── */}
         <div className="no-print card p-4 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
@@ -714,7 +722,7 @@ export default function SlipGeneratorPage() {
                   <p className="text-[11px] text-slate-400 mt-0.5">Type any item name or select from catalog search dropdown</p>
                 </div>
                 <span className="text-xs font-black text-brand bg-brand/10 border border-brand/20 px-3 py-1 rounded-full">
-                  Total: ₹{grandTotal.toLocaleString()}
+                  Total: ₹{grandTotal.toLocaleString('en-IN')}
                 </span>
               </div>
 
@@ -822,7 +830,7 @@ export default function SlipGeneratorPage() {
                         <div>
                           <label className="block text-[10px] font-semibold text-slate-400">Total (₹)</label>
                           <div className="input text-xs font-mono font-black px-2 py-1.5 bg-slate-100 dark:bg-slate-900 border-slate-200 text-slate-900 dark:text-white flex items-center justify-end">
-                            ₹{item.total.toLocaleString()}
+                            ₹{item.total.toLocaleString('en-IN')}
                           </div>
                         </div>
                       </div>
@@ -884,11 +892,10 @@ export default function SlipGeneratorPage() {
                       setSignatureType('original-photo');
                       setSignatureText('RajNath');
                     }}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'original-photo'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs ring-2 ring-brand/40'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'original-photo'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs ring-2 ring-brand/40'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-brand">Actual Photo Sign ⭐</span>
                     <img src="/rajnath-signature.png" alt="RajNath Signature" className="h-6 object-contain my-0.5" />
@@ -903,11 +910,10 @@ export default function SlipGeneratorPage() {
                       setSignatureFont('vibes');
                       setSignatureColor('blue');
                     }}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'handwritten-cursive'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'handwritten-cursive'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-slate-400">Preset Cursive</span>
                     <span className="font-signature-vibes text-lg leading-tight text-blue-600 dark:text-blue-400">RajNath</span>
@@ -921,11 +927,10 @@ export default function SlipGeneratorPage() {
                       setSignatureText('RajNath');
                       setSignatureColor('blue');
                     }}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'svg-ink'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'svg-ink'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-slate-400">Preset 2</span>
                     <span className="text-xs font-black tracking-widest text-slate-800 dark:text-white">✒️ Ink Vector</span>
@@ -939,11 +944,10 @@ export default function SlipGeneratorPage() {
                       setSignatureText('रामनाथ');
                       setSignatureColor('blue');
                     }}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'handwritten-hindi'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'handwritten-hindi'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-slate-400">Preset 3</span>
                     <span className="text-sm font-serif font-bold text-blue-600 dark:text-blue-400">रामनाथ</span>
@@ -953,11 +957,10 @@ export default function SlipGeneratorPage() {
                   <button
                     type="button"
                     onClick={() => setIsDrawModalOpen(true)}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'drawn-canvas'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'drawn-canvas'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-slate-400">Interactive</span>
                     <span className="text-xs font-black text-amber-600 dark:text-amber-400 flex items-center gap-1">
@@ -983,11 +986,10 @@ export default function SlipGeneratorPage() {
                   <button
                     type="button"
                     onClick={() => setSignatureType('plain')}
-                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${
-                      signatureType === 'plain'
-                        ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
-                    }`}
+                    className={`p-2 rounded-xl border text-left font-bold transition-all flex flex-col justify-between ${signatureType === 'plain'
+                      ? 'border-brand bg-brand/10 text-brand dark:text-brand-light shadow-xs'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      }`}
                   >
                     <span className="text-[10px] uppercase font-extrabold text-slate-400">Simple</span>
                     <span className="text-xs italic font-bold">Standard Text</span>
@@ -1025,11 +1027,10 @@ export default function SlipGeneratorPage() {
                         key={ink.id}
                         type="button"
                         onClick={() => setSignatureColor(ink.id as any)}
-                        className={`flex-1 py-1.5 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                          signatureColor === ink.id
-                            ? 'border-brand bg-brand/10 text-slate-900 dark:text-white font-extrabold'
-                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                        }`}
+                        className={`flex-1 py-1.5 px-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 transition-colors ${signatureColor === ink.id
+                          ? 'border-brand bg-brand/10 text-slate-900 dark:text-white font-extrabold'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
                       >
                         <span className={`w-2.5 h-2.5 rounded-full ${ink.color}`} />
                         {ink.label}
@@ -1056,11 +1057,10 @@ export default function SlipGeneratorPage() {
                         key={f.id}
                         type="button"
                         onClick={() => setSignatureFont(f.id as any)}
-                        className={`p-2 rounded-xl border text-center transition-all ${
-                          signatureFont === f.id
-                            ? 'border-brand bg-brand/10 text-brand font-bold shadow-xs'
-                            : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
-                        }`}
+                        className={`p-2 rounded-xl border text-center transition-all ${signatureFont === f.id
+                          ? 'border-brand bg-brand/10 text-brand font-bold shadow-xs'
+                          : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300'
+                          }`}
                       >
                         <span className={`block text-base ${f.cls}`}>RajNath</span>
                         <span className="text-[10px] text-slate-400 font-semibold">{f.label}</span>
@@ -1112,7 +1112,7 @@ export default function SlipGeneratorPage() {
           </div>
 
           {/* ── RIGHT COLUMN: Live Paper Slip Preview ── */}
-          <div className="lg:col-span-6 sticky top-20 space-y-4">
+          <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
 
             {/* Typography / Style Toolbar */}
             <div className="no-print flex items-center justify-between bg-slate-900 text-white px-4 py-2.5 rounded-2xl shadow-sm">
@@ -1223,7 +1223,7 @@ export default function SlipGeneratorPage() {
                           <td className="border-r-2 border-slate-900 px-2 py-2 text-center font-mono">{item.quantity}</td>
                           <td className="border-r-2 border-slate-900 px-2 py-2 text-center">{item.unit}</td>
                           <td className="border-r-2 border-slate-900 px-2 py-2 text-right font-mono">{item.rate}</td>
-                          <td className="px-3 py-2 text-right font-mono font-black">{item.total.toLocaleString()}</td>
+                          <td className="px-3 py-2 text-right font-mono font-black">{item.total.toLocaleString('en-IN')}</td>
                         </tr>
                       ))}
 
@@ -1254,7 +1254,7 @@ export default function SlipGeneratorPage() {
                           Grand Total:
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono text-base font-black">
-                          ₹{grandTotal.toLocaleString()}
+                          ₹{grandTotal.toLocaleString('en-IN')}
                         </td>
                       </tr>
                     </tfoot>
@@ -1316,11 +1316,10 @@ export default function SlipGeneratorPage() {
                       ) : signatureType === 'handwritten-cursive' ? (
                         <div className="relative py-1 select-none">
                           <span
-                            className={`text-3xl md:text-4xl leading-none inline-block -rotate-3 ${
-                              signatureFont === 'vibes' ? 'font-signature-vibes' :
+                            className={`text-3xl md:text-4xl leading-none inline-block -rotate-3 ${signatureFont === 'vibes' ? 'font-signature-vibes' :
                               signatureFont === 'dancing' ? 'font-signature-dancing' :
-                              signatureFont === 'caveat' ? 'font-signature-caveat' : 'font-signature-sacramento'
-                            }`}
+                                signatureFont === 'caveat' ? 'font-signature-caveat' : 'font-signature-sacramento'
+                              }`}
                             style={{
                               color: signatureColor === 'blue' ? '#1d4ed8' : signatureColor === 'navy' ? '#0f172a' : '#000000',
                             }}
@@ -1379,31 +1378,13 @@ export default function SlipGeneratorPage() {
       </div>
 
       {/* ── BROWSE PRODUCT CATALOG MODAL ── */}
-      {isCatalogModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-
-            {/* Modal Header */}
-            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-brand/10 text-brand flex items-center justify-center">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">Product Catalog Lookup</h3>
-                  <p className="text-xs text-slate-500">Select products from office supplies inventory to add to slip</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsCatalogModalOpen(false)}
-                className="w-8 h-8 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+      <Dialog open={isCatalogModalOpen} onOpenChange={setIsCatalogModalOpen} className="max-w-4xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><ShoppingBag className="w-5 h-5 text-primary" /> Product Catalog Lookup</DialogTitle>
+          <DialogDescription>Select products from office supplies inventory to add to slip</DialogDescription>
+        </DialogHeader>
             {/* Modal Search & Category Filter */}
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 space-y-3 bg-white dark:bg-slate-900">
+            <div className="space-y-3 pb-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
                 <input
@@ -1445,7 +1426,7 @@ export default function SlipGeneratorPage() {
             </div>
 
             {/* Modal Product List Grid */}
-            <div className="p-4 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="overflow-y-auto max-h-[50vh] grid grid-cols-1 sm:grid-cols-2 gap-3">
               {filteredCatalog.map(product => (
                 <div
                   key={product.id}
@@ -1478,47 +1459,21 @@ export default function SlipGeneratorPage() {
               ))}
             </div>
 
-            {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 flex items-center justify-between text-xs font-semibold text-slate-500">
-              <span>Showing {filteredCatalog.length} products</span>
-              <button
-                onClick={() => setIsCatalogModalOpen(false)}
-                className="btn-secondary text-xs px-4 py-1.5"
-              >
-                Done
-              </button>
-            </div>
 
-          </div>
-        </div>
-      )}
+        <DialogFooter className="mt-4 flex items-center justify-between text-xs font-semibold text-muted-foreground sm:justify-between">
+          <span>Showing {filteredCatalog.length} products</span>
+          <button onClick={() => setIsCatalogModalOpen(false)} className="btn-secondary text-xs px-4 py-1.5">Done</button>
+        </DialogFooter>
+      </Dialog>
 
       {/* ── DRAW SIGNATURE CANVAS MODAL ── */}
-      {isDrawModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col">
-
-            {/* Header */}
-            <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-brand/10 text-brand flex items-center justify-center">
-                  <Edit3 className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white">Draw Handwritten Signature</h3>
-                  <p className="text-xs text-slate-500">Sign with mouse, trackpad, or touchscreen</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsDrawModalOpen(false)}
-                className="w-8 h-8 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
+      <Dialog open={isDrawModalOpen} onOpenChange={setIsDrawModalOpen}>
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2"><Edit3 className="w-5 h-5 text-primary" /> Draw Handwritten Signature</DialogTitle>
+          <DialogDescription>Sign with mouse, trackpad, or touchscreen</DialogDescription>
+        </DialogHeader>
             {/* Canvas Drawing Area */}
-            <div className="p-5 bg-slate-100 dark:bg-slate-950 flex flex-col items-center space-y-3">
+            <div className="flex flex-col items-center space-y-3">
               <div className="relative w-full h-48 bg-white border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl shadow-inner overflow-hidden cursor-crosshair">
                 <canvas
                   ref={canvasRef}
@@ -1566,9 +1521,7 @@ export default function SlipGeneratorPage() {
               </div>
             </div>
 
-          </div>
-        </div>
-      )}
+      </Dialog>
 
     </div>
   );

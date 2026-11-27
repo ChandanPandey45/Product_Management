@@ -1,0 +1,11 @@
+# Local automation folders contain logged-in browser sessions and scraped orders: never upload them.
+# The leading slash matters: without it, src/app/blinkit and friends would be left out too.
+/Blinkit
+/Amazon
+/blinkit_browser
+/blinkit_raw_responses
+/extension
+/tests
+.env
+.env.*
+*.log

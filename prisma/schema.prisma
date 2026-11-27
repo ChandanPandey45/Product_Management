@@ -9,38 +9,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role {
-  ADMIN
-  MANAGER
-  ACCOUNTANT
-}
-
-enum TransactionTypeEnum {
-  EXPENSE
-  PAYMENT_OUT
-  REFUND_IN
-}
-
-enum TransactionStatusEnum {
-  PAID
-  PENDING
-  PARTIAL
-}
-
-enum PaymentModeEnum {
-  UPI
-  NET_BANKING
-  CASH
-  NET_30
-  CREDIT_CARD
-}
-
 model User {
   id          String   @id @default(uuid())
   name        String
   email       String   @unique
   password    String
-  role        Role     @default(ADMIN)
+  role        String   @default("ADMIN")
   companyName String?  @default("Tranzita Systems")
   phone       String?
   createdAt   DateTime @default(now())
@@ -64,24 +38,24 @@ model Vendor {
 }
 
 model Transaction {
-  id          String                @id @default(uuid())
-  refId       String                @unique
-  type        TransactionTypeEnum   @default(EXPENSE)
+  id          String   @id @default(uuid())
+  refId       String   @unique
+  type        String   @default("EXPENSE")
   title       String
   category    String
   vendorId    String?
-  vendor      Vendor?               @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  vendor      Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
   vendorName  String
   amount      Float
-  paidAmount  Float                 @default(0)
-  status      TransactionStatusEnum @default(PAID)
-  paymentMode PaymentModeEnum       @default(UPI)
+  paidAmount  Float    @default(0)
+  status      String   @default("PAID")
+  paymentMode String   @default("UPI")
   date        String
   invoiceNo   String?
   notes       String?
-  gstAmount   Float                 @default(0)
-  createdAt   DateTime              @default(now())
-  updatedAt   DateTime              @updatedAt
+  gstAmount   Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model CategoryBudget {
@@ -91,4 +65,60 @@ model CategoryBudget {
   currentSpend Float    @default(0)
   color        String   @default("tranzita-600")
   updatedAt    DateTime @updatedAt
+}
+
+// ── Dedicated Fruit Purchases Models ──
+model FruitLog {
+  id            String      @id @default(uuid())
+  date          String
+  dayOfWeek     String?
+  dayTotal      Float       @default(0)
+  paymentStatus String      @default("PAID")
+  items         FruitItem[]
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model FruitItem {
+  id         String   @id @default(uuid())
+  fruitLogId String
+  fruitLog   FruitLog @relation(fields: [fruitLogId], references: [id], onDelete: Cascade)
+  name       String
+  qty        Float
+  unit       String
+  rate       Float
+  total      Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// ── Dedicated Blinkit Orders Models ──
+model BlinkitOrder {
+  id            String             @id @default(uuid())
+  orderId       String             @unique
+  orderDate     String
+  totalAmount   Float              @default(0)
+  deliveryFee   Float              @default(0)
+  status        String             @default("DELIVERED")
+  paymentMode   String             @default("ONLINE")
+  mrp           Float?
+  discount      Float?
+  sourceUrl     String?
+  items         BlinkitOrderItem[]
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model BlinkitOrderItem {
+  id             String       @id @default(uuid())
+  blinkitOrderId String
+  blinkitOrder   BlinkitOrder @relation(fields: [blinkitOrderId], references: [id], onDelete: Cascade)
+  itemName       String
+  quantity       Float
+  unitPrice      Float
+  totalPrice     Float
+  packSize       String?
+  mrpTotal       Float?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 }

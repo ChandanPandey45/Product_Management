@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { toast } from 'sonner';
 import {
   Star,
   ShoppingBag,
@@ -9,13 +10,15 @@ import {
   Eye,
   SlidersHorizontal,
   CheckCircle2,
-  Percent,
-  Sparkles
+  Sparkles,
+  PackageSearch,
 } from 'lucide-react';
 import { PRODUCTS, ProductType } from '@/data/productsData';
 import { useCart } from '@/context/CartContext';
 import { useCompare } from '@/context/CompareContext';
 import { QuickViewModal } from '@/components/product/QuickViewModal';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 interface Props {
   title?: string;
@@ -23,6 +26,9 @@ interface Props {
   productsList?: ProductType[];
   filterType?: 'featured' | 'daily' | 'all';
 }
+
+const overlayBtn =
+  'p-2.5 rounded-full transition-all shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function FeaturedProductsGrid({
   title = "Featured Corporate Essentials",
@@ -44,173 +50,164 @@ export function FeaturedProductsGrid({
   );
 
   return (
-    <section className="py-16 bg-white dark:bg-slate-900 transition-colors">
+    <section className="py-14 sm:py-16 bg-background transition-colors">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-10">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
+            <Badge variant="warning" className="gap-1.5 px-3 py-1 uppercase tracking-wider mb-2">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Verified Top Sellers</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {title}
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl">
-              {subtitle}
-            </p>
+            </Badge>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground tracking-tight">{title}</h2>
+            <p className="text-sm text-muted-foreground mt-1 max-w-xl">{subtitle}</p>
           </div>
 
-          <Link
-            href="/products"
-            className="text-xs font-bold text-tranzita-600 dark:text-tranzita-400 hover:underline"
-          >
+          <Link href="/products" className="text-xs font-bold text-primary hover:underline">
             Explore 100+ Catalog Products →
           </Link>
         </div>
 
-        {/* Product Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {displayedProducts.map((prod) => {
-            const finalPrice = Math.round(prod.price * (1 - prod.discountPercent / 100));
-            const inWishlist = isInWishlist(prod.id);
-            const inCompare = isInCompare(prod.id);
+        {displayedProducts.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-border py-16 text-center space-y-2">
+            <PackageSearch className="w-10 h-10 mx-auto text-muted-foreground/60" />
+            <p className="text-sm font-bold text-foreground">No products to show yet</p>
+            <p className="text-xs text-muted-foreground">Check back soon or browse the full catalogue.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+            {displayedProducts.map((prod) => {
+              const finalPrice = Math.round(prod.price * (1 - prod.discountPercent / 100));
+              const inWishlist = isInWishlist(prod.id);
+              const inCompare = isInCompare(prod.id);
 
-            return (
-              <div
-                key={prod.id}
-                className="group relative bg-white dark:bg-slate-800/80 rounded-3xl overflow-hidden border border-slate-200 dark:border-slate-700/60 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
-              >
-                {/* Top Badge Overlay */}
-                <div className="relative h-56 w-full overflow-hidden bg-slate-100 dark:bg-slate-950">
-                  <img
-                    src={prod.images[0]}
-                    alt={prod.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
+              return (
+                <div
+                  key={prod.id}
+                  className="group relative bg-card rounded-2xl overflow-hidden border border-border/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
+                >
+                  <div className="relative h-56 w-full overflow-hidden bg-muted">
+                    <img
+                      src={prod.images[0]}
+                      alt={prod.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
 
-                  {/* Discount Badge */}
-                  {prod.discountPercent > 0 && (
-                    <span className="absolute top-3 left-3 bg-rose-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow">
-                      -{prod.discountPercent}% OFF
-                    </span>
-                  )}
-
-                  {/* Tiered Discount Badge Indicator */}
-                  {prod.tieredPricing && (
-                    <span className="absolute top-3 right-3 bg-tranzita-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow">
-                      Bulk Tier Deals
-                    </span>
-                  )}
-
-                  {/* Quick Action Overlay Buttons */}
-                  <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                    <button
-                      onClick={() => setQuickViewProduct(prod)}
-                      className="p-2.5 bg-white text-slate-800 rounded-full hover:bg-tranzita-500 hover:text-white transition-all shadow"
-                      title="Quick View"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => toggleWishlist(prod)}
-                      className={`p-2.5 rounded-full transition-all shadow ${
-                        inWishlist
-                          ? 'bg-rose-500 text-white'
-                          : 'bg-white text-slate-800 hover:bg-rose-500 hover:text-white'
-                      }`}
-                      title="Add to Wishlist"
-                    >
-                      <Heart className="w-4 h-4" />
-                    </button>
-
-                    <button
-                      onClick={() => addToCompare(prod)}
-                      className={`p-2.5 rounded-full transition-all shadow ${
-                        inCompare
-                          ? 'bg-tranzita-600 text-white'
-                          : 'bg-white text-slate-800 hover:bg-tranzita-600 hover:text-white'
-                      }`}
-                      title="Compare Specs"
-                    >
-                      <SlidersHorizontal className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Product Content Details */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                      <span className="font-semibold text-tranzita-600 dark:text-tranzita-400">
-                        {prod.brand}
+                    {prod.discountPercent > 0 && (
+                      <span className="absolute top-3 left-3 bg-rose-500 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow">
+                        -{prod.discountPercent}% OFF
                       </span>
-                      <span className="text-[10px] uppercase font-mono bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded">
-                        SKU: {prod.sku}
+                    )}
+
+                    {prod.tieredPricing && (
+                      <span className="absolute top-3 right-3 bg-primary text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-md shadow">
+                        Bulk Tier Deals
                       </span>
+                    )}
+
+                    {/* Quick actions: visible on hover and on keyboard focus */}
+                    <div className="absolute inset-0 bg-slate-950/40 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQuickViewProduct(prod)}
+                        className={`${overlayBtn} bg-white text-slate-800 hover:bg-primary hover:text-white`}
+                        title="Quick View"
+                        aria-label={`Quick view ${prod.name}`}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(prod)}
+                        aria-pressed={inWishlist}
+                        className={`${overlayBtn} ${
+                          inWishlist ? 'bg-rose-500 text-white' : 'bg-white text-slate-800 hover:bg-rose-500 hover:text-white'
+                        }`}
+                        title="Add to Wishlist"
+                        aria-label={`${inWishlist ? 'Remove' : 'Add'} ${prod.name} ${inWishlist ? 'from' : 'to'} wishlist`}
+                      >
+                        <Heart className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => addToCompare(prod)}
+                        aria-pressed={inCompare}
+                        className={`${overlayBtn} ${
+                          inCompare ? 'bg-primary text-primary-foreground' : 'bg-white text-slate-800 hover:bg-primary hover:text-white'
+                        }`}
+                        title="Compare Specs"
+                        aria-label={`Compare ${prod.name}`}
+                      >
+                        <SlidersHorizontal className="w-4 h-4" />
+                      </button>
                     </div>
-
-                    <Link
-                      href={`/product/${prod.id}`}
-                      className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2 hover:text-tranzita-600 dark:hover:text-tranzita-400 transition-colors"
-                    >
-                      {prod.name}
-                    </Link>
                   </div>
 
-                  {/* Rating Stars & Stock */}
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <div className="flex items-center gap-1 text-amber-500">
-                      <Star className="w-3.5 h-3.5 fill-amber-400" />
-                      <span className="font-bold text-slate-800 dark:text-slate-200">
-                        {prod.rating}
-                      </span>
-                      <span className="text-slate-400">({prod.reviewCount})</span>
-                    </div>
-
-                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> In Stock ({prod.stock})
-                    </span>
-                  </div>
-
-                  {/* Price & Add to Cart */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
                     <div>
-                      <div className="flex items-baseline gap-1.5">
-                        <span className="text-lg font-black text-slate-900 dark:text-white">
-                          ₹{finalPrice.toLocaleString()}
+                      <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                        <span className="font-semibold text-primary">{prod.brand}</span>
+                        <span className="text-[10px] uppercase font-mono bg-muted px-1.5 py-0.5 rounded">
+                          SKU: {prod.sku}
                         </span>
-                        {prod.discountPercent > 0 && (
-                          <span className="text-xs text-slate-400 line-through">
-                            ₹{prod.price}
-                          </span>
-                        )}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-medium">Excl. 18% GST</span>
+
+                      <Link
+                        href={`/product/${prod.id}`}
+                        className="font-bold text-sm text-foreground line-clamp-2 hover:text-primary transition-colors"
+                      >
+                        {prod.name}
+                      </Link>
                     </div>
 
-                    <button
-                      onClick={() => addToCart(prod, 1)}
-                      className="px-3.5 py-2 bg-tranzita-600 hover:bg-tranzita-700 active:scale-95 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition-all"
-                    >
-                      <ShoppingBag className="w-3.5 h-3.5" />
-                      <span>Add</span>
-                    </button>
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <div className="flex items-center gap-1 text-amber-500">
+                        <Star className="w-3.5 h-3.5 fill-amber-400" aria-hidden="true" />
+                        <span className="font-bold text-foreground">{prod.rating}</span>
+                        <span className="text-muted-foreground">({prod.reviewCount})</span>
+                      </div>
+
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> In Stock ({prod.stock})
+                      </span>
+                    </div>
+
+                    <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
+                      <div>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="text-lg font-black text-foreground">₹{finalPrice.toLocaleString('en-IN')}</span>
+                          {prod.discountPercent > 0 && (
+                            <span className="text-xs text-muted-foreground line-through">₹{prod.price}</span>
+                          )}
+                        </div>
+                        <span className="text-[10px] text-muted-foreground font-medium">Excl. 18% GST</span>
+                      </div>
+
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          addToCart(prod, 1);
+                          toast.success(`${prod.name} added to cart`);
+                        }}
+                        className="gap-1.5"
+                      >
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </Button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* Quick View Popover Modal */}
       {quickViewProduct && (
-        <QuickViewModal
-          product={quickViewProduct}
-          onClose={() => setQuickViewProduct(null)}
-        />
+        <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
       )}
     </section>
   );

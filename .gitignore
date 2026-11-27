@@ -1,3 +1,11 @@
+# Blinkit Heavy Virtual Environments & Temp Caches
+Blinkit/blinkit-venv/
+Blinkit/blinkit_browser/
+Blinkit/blinkit_raw_responses/
+Blinkit/__pycache__/
+__pycache__/
+*.pyc
+
 # dependencies
 node_modules/
 
@@ -19,3 +27,23 @@ out/
 # Prisma
 prisma/dev.db
 prisma/dev.db-journal
+
+# Browser automation data (contains login sessions: NEVER commit)
+blinkit_browser/
+Blinkit/blinkit_browser/
+Blinkit/blinkit-venv/
+Blinkit/blinkit_raw_responses/
+Blinkit/*.csv
+Blinkit/*.csv.prev
+Amazon/*.csv
+Amazon/*.csv.prev
+Amazon/__pycache__/
+
+# Build / tooling
+tsconfig.tsbuildinfo
+dev*.log
+scratch_*
+.vercel
+Blinkit/blinkit_progress.json
+blinkit_raw_responses/
+Blinkit/backup-*.json

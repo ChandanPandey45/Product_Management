@@ -3,7 +3,13 @@
 import React, { useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { Truck, CheckCircle2, Clock, PackageCheck, FileText, ArrowLeft, Download } from 'lucide-react';
+import { toast } from 'sonner';
+import { Truck, CheckCircle2, ArrowLeft, Download, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function TrackOrderContent() {
   const searchParams = useSearchParams();
@@ -11,12 +17,16 @@ function TrackOrderContent() {
 
   const [orderInput, setOrderInput] = useState(initialOrderId);
   const [orderId, setOrderId] = useState(initialOrderId);
+  const [error, setError] = useState('');
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
-    if (orderInput.trim()) {
-      setOrderId(orderInput.trim());
+    if (!orderInput.trim()) {
+      setError('Please enter an order ID to track.');
+      return;
     }
+    setError('');
+    setOrderId(orderInput.trim());
   };
 
   const STAGES = [
@@ -28,83 +38,109 @@ function TrackOrderContent() {
   ];
 
   return (
-    <div className="py-10 bg-slate-50 dark:bg-slate-950 min-h-screen">
-      <div className="max-w-4xl mx-auto px-4 space-y-8">
+    <div className="py-8 sm:py-10 bg-background min-h-screen">
+      <div className="max-w-7xl mx-auto px-4 space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
               Track Workplace Order Status
             </h1>
-            <p className="text-xs text-slate-500 mt-1">Real-time express dispatch tracking for Tranzita B2B orders</p>
+            <p className="text-xs text-muted-foreground font-medium mt-1">
+              Real-time express dispatch tracking for Tranzita B2B orders
+            </p>
           </div>
-          <Link href="/" className="text-xs font-bold text-tranzita-600 dark:text-tranzita-400 hover:underline flex items-center gap-1">
+          <Link href="/" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
             <ArrowLeft className="w-3.5 h-3.5" /> Back to Store
           </Link>
         </div>
 
         {/* Order Search Form */}
-        <form onSubmit={handleTrack} className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex gap-3">
-          <input
-            type="text"
-            value={orderInput}
-            onChange={(e) => setOrderInput(e.target.value)}
-            placeholder="Enter Order ID (e.g. TRZ-994821)..."
-            className="flex-1 px-4 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-tranzita-500 font-mono"
-          />
-          <button type="submit" className="px-6 py-2 bg-tranzita-600 text-white rounded-xl text-xs font-bold shadow">
-            Track Order
-          </button>
-        </form>
+        <Card>
+          <CardContent className="p-4">
+            <form onSubmit={handleTrack} noValidate className="flex flex-col sm:flex-row gap-3">
+              <div className="flex-1">
+                <label htmlFor="order-id" className="sr-only">Order ID</label>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-3" aria-hidden="true" />
+                  <Input
+                    id="order-id"
+                    type="text"
+                    value={orderInput}
+                    onChange={(e) => setOrderInput(e.target.value)}
+                    aria-invalid={!!error}
+                    placeholder="Enter Order ID (e.g. TRZ-994821)..."
+                    className="pl-9 font-mono text-xs"
+                  />
+                </div>
+                {error && <p className="mt-1 text-[11px] font-semibold text-destructive">{error}</p>}
+              </div>
+              <Button type="submit">Track Order</Button>
+            </form>
+          </CardContent>
+        </Card>
 
         {/* Status Card */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 lg:p-8 border border-slate-200 dark:border-slate-800 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-tranzita-600">
-                Order Tracking Reference
-              </span>
-              <h2 className="text-2xl font-black text-slate-900 dark:text-white font-mono">
-                {orderId}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="px-3 py-1 bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 rounded-full text-xs font-extrabold flex items-center gap-1">
-                <Truck className="w-3.5 h-3.5" /> In Transit (Express)
-              </span>
-
-              <button
-                onClick={() => alert(`Downloading GST Invoice PDF for Order ${orderId}...`)}
-                className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold flex items-center gap-1"
-              >
-                <Download className="w-3.5 h-3.5" /> GST Invoice
-              </button>
-            </div>
-          </div>
-
-          {/* Timeline Visualizer */}
-          <div className="space-y-6 pt-2">
-            {STAGES.map((stage, idx) => (
-              <div key={idx} className="flex items-start gap-4 relative">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shadow z-10 ${
-                  stage.done
-                    ? 'bg-tranzita-600 text-white'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-400'
-                }`}>
-                  {stage.done ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
-                </div>
-
-                <div className="flex-1 pt-1">
-                  <h4 className={`font-bold text-sm ${stage.done ? 'text-slate-900 dark:text-white' : 'text-slate-400'}`}>
-                    {stage.label}
-                  </h4>
-                  <p className="text-xs text-slate-500">{stage.date}</p>
-                </div>
+        <Card>
+          <CardContent className="p-5 lg:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-border">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                  Order Tracking Reference
+                </span>
+                <h2 className="text-2xl font-black text-foreground font-mono break-all">{orderId}</h2>
               </div>
-            ))}
-          </div>
-        </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Badge variant="success" className="gap-1 py-1">
+                  <Truck className="w-3.5 h-3.5" /> In Transit (Express)
+                </Badge>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => toast.success(`Downloading GST Invoice PDF for Order ${orderId}...`)}
+                  className="gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> GST Invoice
+                </Button>
+              </div>
+            </div>
+
+            {/* Timeline */}
+            <ol className="pt-2" aria-label="Order progress">
+              {STAGES.map((stage, idx) => (
+                <li key={idx} className="flex items-start gap-4 relative pb-6 last:pb-0">
+                  {idx < STAGES.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute left-4 top-8 bottom-0 w-0.5 -translate-x-1/2 ${
+                        stage.done && STAGES[idx + 1].done ? 'bg-primary' : 'bg-border'
+                      }`}
+                    />
+                  )}
+                  <div
+                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-bold text-xs z-10 ${
+                      stage.done
+                        ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25'
+                        : 'bg-muted text-muted-foreground border border-border'
+                    }`}
+                  >
+                    {stage.done ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
+                  </div>
+
+                  <div className="flex-1 pt-1">
+                    <h4 className={`font-bold text-sm ${stage.done ? 'text-foreground' : 'text-muted-foreground'}`}>
+                      {stage.label}
+                      <span className="sr-only">{stage.done ? ' (completed)' : ' (pending)'}</span>
+                    </h4>
+                    <p className="text-xs text-muted-foreground">{stage.date}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
@@ -112,7 +148,14 @@ function TrackOrderContent() {
 
 export default function TrackOrderPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-slate-500">Loading Order Tracker...</div>}>
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-10 space-y-4" aria-busy="true" aria-label="Loading order tracker">
+          <Skeleton className="h-16 w-full rounded-2xl" />
+          <Skeleton className="h-80 w-full rounded-2xl" />
+        </div>
+      }
+    >
       <TrackOrderContent />
     </Suspense>
   );
