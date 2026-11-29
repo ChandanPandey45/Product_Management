@@ -10,6 +10,14 @@ export interface GyanDay {
   items: string; // "Toned Milk 500 ml x2 | Paneer 200 g x1"
 }
 
+/** One delivery day as the order history lists it. */
+export interface GyanListDay {
+  orderDate: string;
+  totalAmount?: number;
+  status?: string;
+  orderIds: string[];
+}
+
 /** Ledger reference of one account's delivery day. */
 export const gyanRef = (account: string, date: string) => `${GYAN_REF_PREFIX}${account}-${date}`;
 
@@ -34,8 +42,8 @@ function productLabel(p: any) {
  * One day's spend from its list row and order detail. Cancelled or failed orders are left out;
  * null means nothing was spent that day.
  */
-export function summarizeDay(row: { orderDate: string; totalAmount?: number; allProductQty?: number }, detail: any): GyanDay | null {
-  const orders: any[] = Array.isArray(detail?.data) ? detail.data : [];
+export function summarizeDay(row: GyanListDay, orders: any[]): GyanDay | null {
+  if (!orders.length && NOT_DELIVERED.test(String(row.status || ''))) return null;
   const delivered = orders.filter(o => !NOT_DELIVERED.test(String(o?.status || '')));
   if (orders.length && !delivered.length) return null;
 
@@ -50,7 +58,7 @@ export function summarizeDay(row: { orderDate: string; totalAmount?: number; all
     quantities.set(label, (quantities.get(label) ?? 0) + (Number(p?.qty) || 1));
   });
   const items = Array.from(quantities, ([label, qty]) => `${label} x${qty}`).join(' | ')
-    || `${row.allProductQty || 'Some'} items`;
+    || 'Gyan Fresh order';
 
   return { date, total, items };
 }

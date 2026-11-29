@@ -12,7 +12,6 @@ import { Logo } from '@/components/layout/Logo';
 import { BlinkitIntegrationModal } from '@/components/blinkit/BlinkitIntegrationModal';
 import { AmazonSyncModal } from '@/components/amazon/AmazonSyncModal';
 import { useLocalSync } from '@/lib/useLocalSync';
-import { ThemeColorPicker } from '@/components/ui/theme-color-picker';
 import { useTheme } from '@/context/ThemeContext';
 import { Button } from '@/components/ui/button';
 
@@ -215,9 +214,6 @@ export function Header() {
             >
               <Plus className="w-4 h-4" />
             </Link>
-
-            {/* Dynamic Theme Color Customizer */}
-            <ThemeColorPicker />
 
             {/* Light / dark toggle */}
             <button

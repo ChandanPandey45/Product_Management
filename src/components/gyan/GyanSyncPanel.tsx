@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useKhata } from '@/context/KhataContext';
 import { inr } from '@/components/charts/chart-utils';
-import { gyanRef, summarizeDay, toIndiaDate, type GyanDay } from '@/lib/gyan';
+import { gyanRef, summarizeDay, toIndiaDate, type GyanDay, type GyanListDay } from '@/lib/gyan';
 import {
-  GYAN_PAGE_SIZE, GyanError, getDayDetail, getPastDays, getProfile, resendOtp, sendOtp, verifyOtp,
+  GYAN_PAGE_SIZE, GyanError, getOrder, getPastDays, getProfile, resendOtp, sendOtp, verifyOtp,
 } from '@/lib/gyanApi';
 
 const TOKEN_KEY = 'gyan-session-token';
@@ -141,20 +141,32 @@ export function GyanSyncPanel() {
 
       const saved = new Set(transactions.map(t => t.invoiceNo));
       const today = toIndiaDate(new Date());
-      const wanted = new Map<string, Awaited<ReturnType<typeof getPastDays>>[number]>();
+      const wanted = new Map<string, GyanListDay>();
       const seen = new Set<string>();
 
       for (let page = 0; page < MAX_PAGES && !stop.current; page++) {
         setProgress(`Reading your order list, page ${page + 1}…`);
         const rows = await getPastDays(token, page);
+        if (rows.length && !rows.some(row => toIndiaDate(row.orderDate))) {
+          throw new Error('Gyan Fresh sent the order list in a form this page cannot read.');
+        }
         let unseen = 0;
         rows.forEach(row => {
           const date = toIndiaDate(row.orderDate);
-          if (!date || seen.has(date)) return;
-          seen.add(date);
+          if (!date) return;
+          const fresh = (row.orderIds.length ? row.orderIds : [date]).filter(key => !seen.has(key));
+          if (!fresh.length) return;
+          fresh.forEach(key => seen.add(key));
           unseen++;
           // Today and later are not finished yet.
-          if (date < today && (!from || date >= from) && !saved.has(gyanRef(account, date))) wanted.set(date, row);
+          if (date >= today || (from && date < from) || saved.has(gyanRef(account, date))) return;
+          // A day split over two pages is put back together.
+          const earlier = wanted.get(date);
+          wanted.set(date, earlier ? {
+            ...earlier,
+            totalAmount: (earlier.totalAmount || 0) + (row.totalAmount || 0),
+            orderIds: Array.from(new Set([...earlier.orderIds, ...row.orderIds])),
+          } : row);
         });
         const oldest = toIndiaDate(rows[rows.length - 1]?.orderDate ?? '');
         if (rows.length < GYAN_PAGE_SIZE || !unseen || (from && oldest && oldest < from)) break;
@@ -164,7 +176,13 @@ export function GyanSyncPanel() {
       for (const row of Array.from(wanted.values())) {
         if (stop.current) break;
         setProgress(`Reading day ${++done} of ${wanted.size}…`);
-        const day = summarizeDay(row, await getDayDetail(token, row.orderDate));
+        const orders: any[] = [];
+        for (const id of row.orderIds) {
+          if (stop.current) break;
+          orders.push(...await getOrder(token, id));
+        }
+        if (stop.current) break; // never keep a half-read day: saved days are not corrected later
+        const day = summarizeDay(row, orders);
         if (day) days.push(day);
       }
       complete = true;

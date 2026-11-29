@@ -78,7 +78,7 @@ export default function ReportsPage() {
   })).sort((a, b) => b.currentSpend - a.currentSpend);
 
   return (
-    <div className="bg-surface-light dark:bg-surface-dark bg-grid min-h-screen">
+    <div className="bg-surface-light dark:bg-surface-dark min-h-screen">
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
 
         {/* ── Header ── */}

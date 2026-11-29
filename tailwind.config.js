@@ -67,8 +67,8 @@ module.exports = {
           5: "hsl(var(--chart-5))",
         },
         brand: {
-          DEFAULT: '#0284c7',
-          hover: '#0369a1',
+          DEFAULT: '#0766FF', // the Tranzita logo blue
+          hover: '#0553D1',
         },
         'surface-light': '#f8fafc',
         'surface-dark': '#0c0f1a',

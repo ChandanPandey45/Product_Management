@@ -3,6 +3,10 @@
 // browser and the session token never reaches our server.
 //
 // Only login and read-only history calls belong here: other endpoints spend wallet money.
+// The unofficial docs also list getMyPastOrdersUpdated and orderDetailsUpdated, but the live
+// server answers "Page not found" for both (checked November 2026).
+
+import type { GyanListDay } from '@/lib/gyan';
 
 const BASE_URL = 'https://api.gyandairy.com/api/user/v12';
 export const GYAN_PAGE_SIZE = 20;
@@ -17,14 +21,12 @@ interface Options {
   token?: string;
   query?: Record<string, string | number>;
   form?: Record<string, string>;
-  lang?: boolean;
 }
 
-async function call(path: string, { token, query, form, lang = true }: Options = {}): Promise<any> {
+async function call(path: string, { token, query, form }: Options = {}): Promise<any> {
   const url = new URL(`${BASE_URL}/${path}`);
   Object.entries(query ?? {}).forEach(([key, value]) => url.searchParams.set(key, String(value)));
-  const headers: Record<string, string> = {};
-  if (lang) headers.lang = 'en';
+  const headers: Record<string, string> = { lang: 'en' };
   if (token) headers.token = token;
 
   let body: any;
@@ -69,12 +71,22 @@ export async function getProfile(token: string): Promise<{ _id?: string; fullNam
 }
 
 /** One page of delivery days, newest first. `page` starts at 0. */
-export async function getPastDays(token: string, page: number): Promise<{ orderDate: string; totalAmount?: number; allProductQty?: number }[]> {
-  const { data } = await call('getMyPastOrdersUpdated', { token, query: { offset: page, limit: GYAN_PAGE_SIZE } });
-  return Array.isArray(data) ? data : [];
+export async function getPastDays(token: string, page: number): Promise<GyanListDay[]> {
+  const { data } = await call('getmyPastOrdersByDate', { token, query: { offset: page, limit: GYAN_PAGE_SIZE } });
+  const rows: any[] = Array.isArray(data) ? data : [];
+  return rows.map(row => ({
+    orderDate: row?.deliveryDate,
+    totalAmount: Number(row?.GrandTotal),
+    status: row?.status,
+    // An order can be listed once per product: read each one only once, or it would count twice.
+    orderIds: Array.from(new Set<string>((Array.isArray(row?.orders) ? row.orders : []).map((o: any) => o?._id).filter(Boolean))),
+  }));
 }
 
-/** The orders and products of one day. `orderDate` is passed through exactly as the list gave it. */
-export async function getDayDetail(token: string, orderDate: string) {
-  return call(`orderDetailsUpdated/${encodeURIComponent(orderDate)}`, { token, lang: false });
+/** One order with its products. Throws rather than returning nothing, so no day is saved short. */
+export async function getOrder(token: string, orderId: string): Promise<any[]> {
+  const { data } = await call(`orderDetails/${encodeURIComponent(orderId)}`, { token });
+  const orders = (Array.isArray(data) ? data : [data]).filter(Boolean);
+  if (!orders.length) throw new GyanError('Gyan Fresh did not return the details of an order. Try again.');
+  return orders;
 }
