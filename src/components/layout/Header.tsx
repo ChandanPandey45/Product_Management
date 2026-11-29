@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, FileText, Users, BarChart3, ClipboardList,
-  Plus, Menu, X, User, ChevronDown, LogOut, ReceiptText, Sparkles, Sun, Moon, Package, PackageSearch, LineChart as LineChartIcon
+  Plus, Menu, X, User, ChevronDown, LogOut, ReceiptText, Sparkles, Sun, Moon, Package, PackageSearch, LineChart as LineChartIcon, Milk, PartyPopper
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Logo } from '@/components/layout/Logo';
@@ -32,6 +32,8 @@ const NAV_GROUPS: { label: string; icon: NavItem['icon']; items: NavItem[] }[] =
     items: [
       { label: 'Blinkit', href: '/blinkit', icon: Sparkles },
       { label: 'Amazon', href: '/amazon', icon: Package },
+      { label: 'Gyan Fresh', href: '/gyan', icon: Milk },
+      { label: 'Fun Friday', href: '/fun-friday', icon: PartyPopper },
     ],
   },
   {

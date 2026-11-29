@@ -1,4 +1,5 @@
 import type { TransactionType } from '@/data/khataData';
+import { isFunFriday } from '@/lib/funfriday/planner';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const monthKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
@@ -102,20 +103,24 @@ export function periodSummary(txs: TransactionType[], key: PeriodKey, now = new 
 
 export type PeriodSummary = ReturnType<typeof periodSummary>;
 
-export type SourceKey = 'blinkit' | 'amazon' | 'fruits' | 'other';
+export type SourceKey = 'blinkit' | 'amazon' | 'fruits' | 'gyan' | 'funfriday' | 'other';
 
-// Order matches the chart colour slots (--series-1..4); keep it fixed.
+// Each source keeps its chart colour slot; do not reassign them.
 export const SOURCES: { key: SourceKey; label: string; href: string; color: string }[] = [
   { key: 'blinkit', label: 'Blinkit', href: '/blinkit', color: 'var(--series-1)' },
   { key: 'amazon', label: 'Amazon', href: '/amazon', color: 'var(--series-2)' },
   { key: 'fruits', label: 'Fruits', href: '/fruits', color: 'var(--series-3)' },
+  { key: 'gyan', label: 'Gyan Fresh', href: '/gyan', color: 'var(--series-5)' },
+  { key: 'funfriday', label: 'Fun Friday', href: '/fun-friday', color: 'var(--series-8)' },
   { key: 'other', label: 'Other', href: '/expenses', color: 'var(--series-4)' },
 ];
 
 export function sourceOf(t: TransactionType): SourceKey {
+  if (isFunFriday(t)) return 'funfriday'; // first: it may have been ordered through any vendor
   const text = `${t.title} ${t.vendorName}`.toLowerCase();
   if (text.includes('blinkit')) return 'blinkit';
   if (text.includes('amazon')) return 'amazon';
+  if (text.includes('gyan fresh')) return 'gyan'; // before fruits: dairy items can name a fruit
   if (text.includes('fruit')) return 'fruits';
   return 'other';
 }

@@ -11,6 +11,8 @@ const LINKS = [
   { href: '/vendors', label: 'Vendors' },
   { href: '/slip', label: 'Slip Generator' },
   { href: '/blinkit', label: 'Blinkit' },
+  { href: '/gyan', label: 'Gyan Fresh' },
+  { href: '/fun-friday', label: 'Fun Friday' },
   { href: '/logs', label: 'Logs' },
   { href: '/reports', label: 'Reports' },
 ];

@@ -182,7 +182,7 @@ export function SourceBreakdown({ summary }: { summary: PeriodSummary }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {rows.map(r => (
           <Link
             key={r.key}

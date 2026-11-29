@@ -14,6 +14,7 @@ import { Select } from '@/components/ui/select';
 import { inr, inrCompact, monthLabel } from '@/components/charts/chart-utils';
 import { blinkitConsumption, lastMonths, pctChange, type BlinkitOrderLike } from '@/lib/consumption';
 import { parsePlacedDate } from '@/lib/dates';
+import { isFunFriday } from '@/lib/funfriday/planner';
 
 const MONTH_COUNT = 6;
 const MON: Record<string, string> = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
@@ -123,19 +124,21 @@ export default function AnalyticsPage() {
 
   // ── COST: monthly spend by source ──
   const cost = useMemo(() => {
-    const rows = months.map(m => ({ key: m, label: monthLabel(m), Blinkit: 0, Amazon: 0, Fruits: 0, Other: 0, orders: 0 }));
+    const rows = months.map(m => ({ key: m, label: monthLabel(m), Blinkit: 0, Amazon: 0, Gyan: 0, Fruits: 0, FunFriday: 0, Other: 0, orders: 0 }));
     const byKey = new Map(rows.map(r => [r.key, r]));
     transactions.forEach(t => {
       if (t.type !== 'EXPENSE') return;
       const r = byKey.get((t.date || '').slice(0, 7));
       if (!r) return;
       const text = `${t.title} ${t.vendorName}`.toLowerCase();
-      if (text.includes('blinkit')) { r.Blinkit += t.amount; r.orders += 1; }
+      if (isFunFriday(t)) r.FunFriday += t.amount;
+      else if (text.includes('blinkit')) { r.Blinkit += t.amount; r.orders += 1; }
       else if (text.includes('amazon')) r.Amazon += t.amount;
+      else if (text.includes('gyan fresh')) r.Gyan += t.amount;
       else if (text.includes('fruit')) r.Fruits += t.amount;
       else r.Other += t.amount;
     });
-    return rows.map(r => ({ ...r, total: r.Blinkit + r.Amazon + r.Fruits + r.Other, aov: r.orders ? r.Blinkit / r.orders : 0 }));
+    return rows.map(r => ({ ...r, total: r.Blinkit + r.Amazon + r.Gyan + r.Fruits + r.FunFriday + r.Other, aov: r.orders ? r.Blinkit / r.orders : 0 }));
   }, [transactions, months]);
 
   // ── CONSUMPTION: Blinkit packs per month per item ──
@@ -245,7 +248,7 @@ export default function AnalyticsPage() {
           <Card className="p-6 space-y-4 border-border lg:col-span-2">
             <div>
               <h2 className="section-title">Monthly cost by source</h2>
-              <p className="section-sub mt-0.5">Stacked: Blinkit, Amazon, fruits and everything else</p>
+              <p className="section-sub mt-0.5">Stacked: Blinkit, Amazon, Gyan Fresh, fruits, Fun Friday and everything else</p>
             </div>
             {loading ? <Skeleton className="h-[280px]" /> : !hasCost ? (
               <p className="py-20 text-center text-xs text-muted-foreground">No expenses recorded in this period.</p>
@@ -260,7 +263,9 @@ export default function AnalyticsPage() {
                     <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="Blinkit" stackId="c" fill="var(--series-1)" stroke="hsl(var(--card))" strokeWidth={2} />
                     <Bar dataKey="Amazon" stackId="c" fill="var(--series-7)" stroke="hsl(var(--card))" strokeWidth={2} />
+                    <Bar dataKey="Gyan" name="Gyan Fresh" stackId="c" fill="var(--series-5)" stroke="hsl(var(--card))" strokeWidth={2} />
                     <Bar dataKey="Fruits" stackId="c" fill="var(--series-3)" stroke="hsl(var(--card))" strokeWidth={2} />
+                    <Bar dataKey="FunFriday" name="Fun Friday" stackId="c" fill="var(--series-8)" stroke="hsl(var(--card))" strokeWidth={2} />
                     <Bar dataKey="Other" stackId="c" fill="var(--series-2)" stroke="hsl(var(--card))" strokeWidth={2} radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
