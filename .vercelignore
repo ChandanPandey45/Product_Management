@@ -4,7 +4,6 @@
 /Amazon
 /blinkit_browser
 /blinkit_raw_responses
-/extension
 /tests
 .env
 .env.*

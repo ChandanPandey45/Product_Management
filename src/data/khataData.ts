@@ -57,10 +57,10 @@ export const INITIAL_TRANSACTIONS: TransactionType[] = [];
 
 // Category budgets with zero spend — edit limits as needed
 export const CATEGORIES_BUDGET: CategoryBudget[] = [
-  { category: 'Pantry & Beverages',      iconName: 'Coffee',   monthlyLimit: 50000,  currentSpend: 0, color: 'emerald' },
+  { category: 'Pantry & Beverages',      iconName: 'Coffee',   monthlyLimit: 70000,  currentSpend: 0, color: 'emerald' },
   { category: 'Stationery & Paper',       iconName: 'FileText', monthlyLimit: 30000,  currentSpend: 0, color: 'blue'    },
   { category: 'Electronics & IT',         iconName: 'Laptop',   monthlyLimit: 100000, currentSpend: 0, color: 'purple'  },
   { category: 'Cleaning & Housekeeping',  iconName: 'Sparkles', monthlyLimit: 20000,  currentSpend: 0, color: 'amber'   },
   { category: 'Furniture & Breakroom',    iconName: 'Armchair', monthlyLimit: 40000,  currentSpend: 0, color: 'rose'    },
-  { category: 'Utilities & Maintenance',  iconName: 'Wrench',   monthlyLimit: 15000,  currentSpend: 0, color: 'cyan'    },
+  { category: 'Utilities & Maintenance',  iconName: 'Wrench',   monthlyLimit: 50000,  currentSpend: 0, color: 'cyan'    },
 ];

@@ -13,6 +13,7 @@ const LINKS = [
   { href: '/blinkit', label: 'Blinkit' },
   { href: '/gyan', label: 'Gyan Fresh' },
   { href: '/fun-friday', label: 'Fun Friday' },
+  { href: '/extension', label: 'Sync Extension' },
   { href: '/logs', label: 'Logs' },
   { href: '/reports', label: 'Reports' },
 ];

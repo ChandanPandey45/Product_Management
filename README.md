@@ -37,9 +37,13 @@ Keep the address private, or turn on Vercel's Deployment Protection. Protected
 
 Install (Chrome or Edge, once):
 
+Download it from the app (**Sources → Sync Extension**, or `/extension`) and extract the zip.
+The download is made from the `extension/` folder when the app is built. On the PC that has the
+project, you can use the folder directly instead.
+
 1. Open `chrome://extensions` (Edge: `edge://extensions`).
 2. Turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder of this project.
+3. Click **Load unpacked** and choose the extracted folder (or this project's `extension` folder).
 4. Pin **Tranzita Sync** to the toolbar.
 
 Use:

@@ -130,7 +130,8 @@ export default function AmazonPage() {
         <Card id="amazon-sync" className={cn('p-6', !syncOpen && 'hidden')}>
           {!canSync && (
             <p className="mb-4 text-xs font-semibold text-muted-foreground">
-              This hosted app cannot open Chrome on your PC. Sync with the Tranzita Sync browser extension instead.
+              This hosted app cannot open Chrome on your PC. Sync with the{' '}
+              <Link href="/extension" className="font-bold text-primary hover:underline">Tranzita Sync browser extension</Link> instead.
             </p>
           )}
           <AmazonSyncPanel onDone={setOrders} />

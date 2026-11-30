@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   Zap, ShoppingBag, Download, Search, Package, Clock, ShieldCheck,
   CheckCircle2, ArrowLeft, RefreshCw, FileText, ChevronDown, ChevronUp, Sparkles, Filter,
-  PieChart, BarChart3, TrendingUp, Milk, Info
+  PieChart, BarChart3, TrendingUp, Milk, Info, Puzzle
 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -487,6 +487,9 @@ export default function BlinkitPage() {
                 className="text-xs gap-2"
               >
                 <Download className="w-4 h-4" /> Export Excel
+              </Button>
+              <Button asChild variant="outline" className="text-xs gap-2">
+                <Link href="/extension"><Puzzle className="w-4 h-4" /> Sync extension</Link>
               </Button>
               <Button variant="outline" onClick={() => fetchBlinkitData()} disabled={isLoading} className="text-xs gap-2" aria-label="Refresh data">
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} /> Refresh
