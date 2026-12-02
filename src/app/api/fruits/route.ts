@@ -126,14 +126,11 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ success: false, message: 'ID parameter is required' }, { status: 400 });
     }
 
-    try {
-      await prisma.fruitLog.delete({ where: { id } });
-    } catch (e) {
-      console.warn('FruitLog table delete notice:', e);
-    }
+    await prisma.fruitLog.delete({ where: { id } });
 
     return NextResponse.json({ success: true, message: 'Fruit log entry deleted' });
   } catch (error: any) {
+    console.error('Failed to delete fruit purchase:', error);
     return NextResponse.json(
       { success: false, message: error?.message || 'Failed to delete fruit log' },
       { status: 500 }

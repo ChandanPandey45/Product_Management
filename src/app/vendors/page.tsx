@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useKhata } from '@/context/KhataContext';
+import { isFruitVendor } from '@/lib/vendorBalance';
 import {
   Plus, ArrowLeft, Phone, Mail, Building2,
   FileText, CheckCircle2, AlertCircle, Banknote, Trash2, ReceiptText, Search, X,
@@ -43,7 +44,7 @@ function FieldError({ id, message }: { id: string; message?: string }) {
 
 export default function VendorsPage() {
   const router = useRouter();
-  const { vendors, addVendor, deleteVendor, settleVendorPayment, getVendorTransactions, isLoading } = useKhata();
+  const { vendors, fruitBills, addVendor, deleteVendor, settleVendorPayment, getVendorTransactions, isLoading } = useKhata();
   const [selectedVendorId, setSelectedVendorId] = useState<string | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -56,28 +57,9 @@ export default function VendorsPage() {
 
   // Single memoised computation of per-vendor metrics.
   const vendorMetrics = useMemo(() => vendors.map(v => {
-    const vTxns = getVendorTransactions(v.id);
-    let billed = 0;
-    let paid = 0;
-
-    vTxns.forEach(t => {
-      if (t.type === 'EXPENSE') {
-        billed += t.amount;
-        paid += (t.status === 'PAID' ? t.amount : (t.paidAmount || 0));
-      } else if (t.type === 'PAYMENT_OUT') {
-        paid += t.amount;
-      }
-    });
-
-    if (vTxns.length === 0) {
-      billed = v.totalBilled || 0;
-      paid = v.totalPaid || 0;
-    }
-
-    const pending = Math.max(0, billed - paid);
-    return { ...v, billed, paid, pending, isSettled: pending <= 0 };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [vendors, getVendorTransactions]);
+    const pending = Math.max(0, v.pendingBalance);
+    return { ...v, billed: v.totalBilled, paid: v.totalPaid, pending, isSettled: pending <= 0 };
+  }), [vendors]);
 
   const totalDues = vendorMetrics.reduce((s, vm) => s + vm.pending, 0);
   const settledCount = vendorMetrics.filter(vm => vm.isSettled).length;
@@ -135,61 +117,11 @@ export default function VendorsPage() {
   };
 
   const generateBill = (v: { id: string; name: string }) => {
-    const vTxns = getVendorTransactions(v.id);
-    if (v.name.toLowerCase().includes('rajnath') || v.name.toLowerCase().includes('fruit')) {
-      let rawItems: Array<{ name: string; qty: number; unit?: string; rate: number; total?: number }> = [];
-
-      // 1. Check local fruit logs
-      const storedLogs = localStorage.getItem('tranzita_fruit_logs_v5');
-      if (storedLogs) {
-        try {
-          const parsed = JSON.parse(storedLogs);
-          parsed.forEach((l: any) => {
-            if (l.paymentStatus === 'PENDING') {
-              (l.items || []).forEach((it: any) => {
-                rawItems.push({
-                  name: it.name,
-                  qty: Number(it.qty) || 1,
-                  unit: it.unit || 'Kg',
-                  rate: Number(it.rate) || 0,
-                  total: Number(it.total) || 0,
-                });
-              });
-            }
-          });
-        } catch (e) { }
-      }
-
-      // 2. Only if local logs were empty, fallback to parsing transaction titles
+    if (isFruitVendor(v)) {
+      const rawItems = fruitBills.filter(bill => bill.paymentStatus === 'PENDING').flatMap(bill => bill.items);
       if (rawItems.length === 0) {
-        const pendingTxns = vTxns.filter((t: any) => t.type === 'EXPENSE' && (t.status === 'PENDING' || t.status === 'UNPAID'));
-        if (pendingTxns.length > 0) {
-          pendingTxns.forEach((t: any) => {
-            if (t.title && t.title.includes(':')) {
-              const parts = t.title.split(':');
-              const itemStrings = parts[1].split(',');
-              itemStrings.forEach((str: string) => {
-                const match = str.trim().match(/^([\d\.]+)\s*([A-Za-z]+)\s+(.+)$/);
-                if (match) {
-                  const qty = parseFloat(match[1]) || 1;
-                  const unit = match[2];
-                  const name = match[3].trim();
-                  let rate = 70;
-                  const lower = name.toLowerCase();
-                  if (lower.includes('banana')) rate = 70;
-                  else if (lower.includes('pear')) rate = 100;
-                  else if (lower.includes('papaya')) rate = 60;
-                  else if (lower.includes('apple')) rate = 120;
-                  else if (lower.includes('grapes')) rate = 100;
-                  else if (lower.includes('mango')) rate = 80;
-                  else if (lower.includes('watermelon') || lower.includes('melon')) rate = 30;
-
-                  rawItems.push({ name, qty, unit, rate, total: qty * rate });
-                }
-              });
-            }
-          });
-        }
+        toast.info('No pending fruit purchases to include in a bill.');
+        return;
       }
 
       // Deduplicate / Group items by name + rate + unit
@@ -234,12 +166,7 @@ export default function VendorsPage() {
         invoiceType: 'INVOICE',
         invoiceDate: todayStr,
         topDateNotes: '',
-        items: fruitItems.length > 0 ? fruitItems : [
-          { id: '1', sNo: '1.', itemName: 'Banana', quantity: 10, unit: 'Dozen', rate: 70, total: 700 },
-          { id: '2', sNo: '2.', itemName: 'Pear', quantity: 10, unit: 'Kg', rate: 100, total: 1000 },
-          { id: '3', sNo: '3.', itemName: 'Papaya', quantity: 35, unit: 'Kg', rate: 60, total: 2100 },
-          { id: '4', sNo: '4.', itemName: 'Grapes', quantity: 26.5, unit: 'Kg', rate: 100, total: 2650 },
-        ],
+        items: fruitItems,
       }));
       router.push('/slip');
     } else {

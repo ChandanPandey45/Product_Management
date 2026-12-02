@@ -12,6 +12,9 @@ expense ledger for other bills. Old fruit ledger entries are retained for histor
 but are not counted again. Mark fruit purchases paid in the register to update
 their pending status. Older ledger entries without a register link retain their
 original status. Vendor payments recorded separately are not allocated to individual bills.
+Vendor fruit balances, statements and generated bills also use the saved fruit
+register, not historical ledger copies or browser-cached fruit entries. Manual
+vendor transactions and separately recorded payments remain part of the vendor balance.
 
 ## Order sync
 
@@ -69,6 +72,7 @@ reload button on the extensions page.
 ## Tests
 
 ```
+node --test tests/vendor-balance.test.cjs
 node --test tests/sync-replacement.test.cjs tests/extension-parse.test.mjs
 node --test tests/pending-bills.test.cjs tests/fruit-payment.test.cjs
 python tests/test_item_lines.py

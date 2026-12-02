@@ -11,10 +11,12 @@ import {
 } from '@/data/khataData';
 import { toast } from 'sonner';
 import { fetchJsonWithRetry } from '@/lib/fetchWithRetry';
+import { vendorBalance, vendorTransactions, type FruitVendorBill } from '@/lib/vendorBalance';
 
 interface KhataContextType {
   transactions: TransactionType[];
   vendors: VendorType[];
+  fruitBills: FruitVendorBill[];
   categoriesBudget: CategoryBudget[];
   isLoading: boolean;
   totalExpenses: number;
@@ -36,7 +38,8 @@ const KhataContext = createContext<KhataContextType | undefined>(undefined);
 
 export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [transactions, setTransactions] = useState<TransactionType[]>(INITIAL_TRANSACTIONS);
-  const [vendors, setVendors] = useState<VendorType[]>(INITIAL_VENDORS);
+  const [storedVendors, setVendors] = useState<VendorType[]>(INITIAL_VENDORS);
+  const [fruitBills, setFruitBills] = useState<FruitVendorBill[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSQLConnected, setIsSQLConnected] = useState(true);
 
@@ -53,16 +56,19 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     async function loadSQLData() {
       try {
-        const [dataTx, dataV] = await Promise.all([
+        const [dataTx, dataV, dataFruit] = await Promise.all([
           fetchJsonWithRetry('/api/transactions', options),
           fetchJsonWithRetry('/api/vendors', options),
+          fetchJsonWithRetry('/api/fruits', options),
         ]);
 
-        if (!dataTx.success || !Array.isArray(dataTx.data) || !dataV.success || !Array.isArray(dataV.data)) {
+        if (!dataTx.success || !Array.isArray(dataTx.data) || !dataV.success || !Array.isArray(dataV.data) ||
+            !dataFruit.success || !Array.isArray(dataFruit.data)) {
           throw new Error('Database returned an invalid response.');
         }
         setTransactions(dataTx.data);
         setVendors(dataV.data);
+        setFruitBills(dataFruit.data);
         setIsSQLConnected(true);
         setIsLoading(false);
         toast.dismiss('db-connect');
@@ -83,6 +89,11 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   // ── Computed metrics ──────────────────────────────────────
+  const vendors = storedVendors.map(vendor => {
+    const balance = vendorBalance(vendor, vendorTransactions(vendor, transactions, fruitBills));
+    return { ...vendor, totalBilled: balance.billed, totalPaid: balance.paid, pendingBalance: balance.balance };
+  });
+
   // Category budgets: spend is computed live from this month's expenses.
   const monthKey = new Date().toISOString().slice(0, 7);
   const categoriesBudget: CategoryBudget[] = CATEGORIES_BUDGET.map(cat => ({
@@ -110,12 +121,17 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // ── Transactions ──────────────────────────────────────────
   const refreshTransactions = async () => {
-    const response = await fetch('/api/transactions');
-    const data = await response.json();
-    if (!response.ok || !data.success || !Array.isArray(data.data)) {
-      throw new Error(data.message || 'Failed to refresh transactions');
+    const [response, fruitResponse] = await Promise.all([
+      fetch('/api/transactions', { cache: 'no-store' }),
+      fetch('/api/fruits', { cache: 'no-store' }),
+    ]);
+    const [data, fruitData] = await Promise.all([response.json(), fruitResponse.json()]);
+    if (!response.ok || !data.success || !Array.isArray(data.data) ||
+        !fruitResponse.ok || !fruitData.success || !Array.isArray(fruitData.data)) {
+      throw new Error(data.message || fruitData.message || 'Failed to refresh transactions and fruit register');
     }
     setTransactions(data.data);
+    setFruitBills(fruitData.data);
   };
 
   const addTransaction = async (txData: Omit<TransactionType, 'id'>) => {
@@ -145,25 +161,6 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setTransactions(prev => prev.filter(t => t.id !== newTx.id));
       toast.error('Could not save to the database', { description: e instanceof Error ? e.message : undefined });
       return;
-    }
-
-    // Update vendor balance if linked
-    if (txData.vendorId) {
-      setVendors(prev =>
-        prev.map(v => {
-          if (v.id !== txData.vendorId) return v;
-          let billed = v.totalBilled;
-          let paid = v.totalPaid;
-          if (txData.type === 'EXPENSE') {
-            billed += txData.amount;
-            paid += txData.paidAmount;
-          } else if (txData.type === 'PAYMENT_OUT') {
-            paid += txData.amount;
-          }
-          const updatedVendor = { ...v, totalBilled: billed, totalPaid: paid, pendingBalance: billed - paid };
-          return updatedVendor;
-        })
-      );
     }
 
   };
@@ -250,22 +247,14 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const getVendorById = (id: string) => vendors.find(v => v.id === id);
 
   const getVendorTransactions = (vendorId: string) => {
-    const vendor = vendors.find(v => v.id === vendorId);
+    const vendor = storedVendors.find(v => v.id === vendorId);
     if (!vendor) return transactions.filter(t => t.vendorId === vendorId);
-
-    const vName = vendor.name.toLowerCase();
-    return transactions.filter(t => {
-      if (t.vendorId === vendorId) return true;
-      if (t.vendorName && t.vendorName.toLowerCase().includes(vName)) return true;
-      if (vName.includes('blinkit') && (t.title.toLowerCase().includes('blinkit') || (t.vendorName && t.vendorName.toLowerCase().includes('blinkit')))) return true;
-      if (vName.includes('rajnath') && (t.title.toLowerCase().includes('fruit') || t.title.toLowerCase().includes('rajnath') || (t.vendorName && t.vendorName.toLowerCase().includes('rajnath')))) return true;
-      return false;
-    });
+    return vendorTransactions(vendor, transactions, fruitBills);
   };
 
   return (
     <KhataContext.Provider value={{
-      transactions, vendors, categoriesBudget, isLoading,
+      transactions, vendors, fruitBills, categoriesBudget, isLoading,
       totalExpenses, totalYouWillGive, totalYouWillGet, totalGSTCredit,
       isSQLConnected, refreshTransactions,
       addTransaction, settleVendorPayment, deleteTransaction,

@@ -5,12 +5,14 @@ export interface FruitBill {
   paymentStatus: 'PAID' | 'PENDING';
 }
 
+export const isFruitRegisterTransaction = (t: TransactionType) =>
+  t.notes?.startsWith('Fruit Register entry.') || t.notes?.startsWith('Logged via Fruits Register.');
+
 export function pendingBills(transactions: TransactionType[], fruitBills: FruitBill[]) {
   const expenses = transactions.filter(t =>
     t.type === 'EXPENSE' &&
     t.status !== 'PAID' &&
-    !t.notes?.startsWith('Fruit Register entry.') &&
-    !t.notes?.startsWith('Logged via Fruits Register.')
+    !isFruitRegisterTransaction(t)
   );
   const outstanding = expenses
     .map(t => Math.max(0, t.amount - (t.paidAmount || 0)))

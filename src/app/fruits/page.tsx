@@ -661,6 +661,12 @@ export default function FruitsPage() {
       ]);
       toast.success(`Saved ${result.inserted} new purchase dates; ${result.skipped} already existed and were left unchanged.`);
       setIsImportOpen(false);
+      try {
+        await refreshTransactions();
+      } catch (error) {
+        console.error('Failed to refresh vendor balances after fruit import:', error);
+        toast.warning('Fruit purchases saved. Reload the page to refresh vendor balances.');
+      }
     } catch (err: any) {
       setImportErrorMsg(err?.message || 'Failed to parse Excel file. Please check your sheet formatting.');
     } finally {
@@ -671,14 +677,21 @@ export default function FruitsPage() {
 
   // Delete day log
   const handleDeleteLog = async (id: string) => {
-    {
+    try {
+      const response = await fetch(`/api/fruits?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Could not delete fruit purchase.');
       setLogs(prev => prev.filter(l => l.id !== id));
-      try {
-        await fetch(`/api/fruits?id=${id}`, { method: 'DELETE' });
-      } catch (e) {
-        console.warn('Delete API warning:', e);
-      }
       toast.success('Fruit purchase entry deleted.');
+      try {
+        await refreshTransactions();
+      } catch (error) {
+        console.error('Failed to refresh vendor balances after fruit deletion:', error);
+        toast.warning('Fruit purchase deleted. Reload the page to refresh vendor balances.');
+      }
+    } catch (error) {
+      console.error('Failed to delete fruit purchase:', error);
+      toast.error(error instanceof Error ? error.message : 'Could not delete fruit purchase.');
     }
   };
 
