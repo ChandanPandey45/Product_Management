@@ -1,15 +1,3 @@
-export type LogStatus = 'PENDING' | 'SUCCESS' | 'REJECTED';
-
-export interface LogEntry {
-  id: string;
-  transactionId: string;
-  status: LogStatus;
-  note: string;
-  reason?: string; // Populated when status is REJECTED
-  createdAt: string; // ISO date string
-  createdBy: string;
-}
-
 export interface TransactionType {
   id: string;
   type: 'EXPENSE' | 'PAYMENT_OUT' | 'REFUND_IN';
@@ -49,8 +37,6 @@ export interface CategoryBudget {
 }
 
 // ─── Start fresh — no dummy data ───────────────────────────
-export const INITIAL_LOGS: LogEntry[] = [];
-
 export const INITIAL_VENDORS: VendorType[] = [];
 
 export const INITIAL_TRANSACTIONS: TransactionType[] = [];

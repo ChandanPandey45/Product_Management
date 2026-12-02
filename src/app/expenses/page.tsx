@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useKhata } from '@/context/KhataContext';
 import {
-  Search, Download, Plus, Trash2, ArrowLeft, X, ClipboardList, Apple, ShoppingBag, ChevronLeft, ChevronRight
+  Search, Download, Plus, Trash2, ArrowLeft, X, Apple, ShoppingBag, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -229,7 +229,6 @@ export default function ExpensesPage() {
               <TableHead className="text-right">Amount</TableHead>
               <TableHead className="text-center">Status</TableHead>
               <TableHead className="text-center">Mode</TableHead>
-              <TableHead className="text-center">Logs</TableHead>
               <TableHead className="text-right">Delete</TableHead>
             </TableRow>
           </TableHeader>
@@ -237,12 +236,12 @@ export default function ExpensesPage() {
             {isLoading ? (
               [0, 1, 2, 3, 4].map(i => (
                 <TableRow key={i}>
-                  <TableCell colSpan={10}><Skeleton className="h-8 w-full" /></TableCell>
+                  <TableCell colSpan={9}><Skeleton className="h-8 w-full" /></TableCell>
                 </TableRow>
               ))
             ) : filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="py-16 text-center">
+                <TableCell colSpan={9} className="py-16 text-center">
                   <div className="space-y-2">
                     <Search className="w-8 h-8 text-muted-foreground mx-auto" />
                     <p className="text-sm font-bold text-foreground">No transactions match your filters</p>
@@ -285,13 +284,6 @@ export default function ExpensesPage() {
                     <Badge variant="outline" className="normal-case text-[10px]">
                       {tx.paymentMode.replace('_', ' ')}
                     </Badge>
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Link href="/logs">
-                      <Button variant="ghost" size="sm" className="h-8 px-2 text-xs text-primary gap-1">
-                        <ClipboardList className="w-3.5 h-3.5" /> Logs
-                      </Button>
-                    </Link>
                   </TableCell>
                   <TableCell className="text-right">
                     <Button

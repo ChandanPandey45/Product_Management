@@ -5,36 +5,22 @@ import {
   TransactionType,
   VendorType,
   CategoryBudget,
-  LogEntry,
   INITIAL_TRANSACTIONS,
   INITIAL_VENDORS,
-  INITIAL_LOGS,
   CATEGORIES_BUDGET,
 } from '@/data/khataData';
 import { toast } from 'sonner';
-import {
-  subscribeTransactions,
-  subscribeVendors,
-  subscribeLogs,
-  saveTransactionToFirebase,
-  deleteTransactionFromFirebase,
-  saveVendorToFirebase,
-  saveLogToFirebase,
-  deleteLogFromFirebase,
-} from '@/lib/firebaseService';
 import { fetchJsonWithRetry } from '@/lib/fetchWithRetry';
 
 interface KhataContextType {
   transactions: TransactionType[];
   vendors: VendorType[];
   categoriesBudget: CategoryBudget[];
-  logs: LogEntry[];
   isLoading: boolean;
   totalExpenses: number;
   totalYouWillGive: number;
   totalYouWillGet: number;
   totalGSTCredit: number;
-  isFirebaseConnected: boolean;
   isSQLConnected: boolean;
   refreshTransactions: () => Promise<void>;
   addTransaction: (tx: Omit<TransactionType, 'id'>) => Promise<void>;
@@ -44,10 +30,6 @@ interface KhataContextType {
   deleteVendor: (id: string) => Promise<void>;
   getVendorById: (id: string) => VendorType | undefined;
   getVendorTransactions: (vendorId: string) => TransactionType[];
-  // Log methods
-  addLog: (log: Omit<LogEntry, 'id'>) => void;
-  getLogsForTransaction: (transactionId: string) => LogEntry[];
-  deleteLog: (logId: string) => void;
 }
 
 const KhataContext = createContext<KhataContextType | undefined>(undefined);
@@ -56,8 +38,6 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [transactions, setTransactions] = useState<TransactionType[]>(INITIAL_TRANSACTIONS);
   const [vendors, setVendors] = useState<VendorType[]>(INITIAL_VENDORS);
   const [isLoading, setIsLoading] = useState(true);
-  const [logs, setLogs] = useState<LogEntry[]>(INITIAL_LOGS);
-  const [isFirebaseConnected, setIsFirebaseConnected] = useState(false);
   const [isSQLConnected, setIsSQLConnected] = useState(true);
 
   // ── Fetch Initial SQL Database Data ─────────────────────────
@@ -78,13 +58,20 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           fetchJsonWithRetry('/api/vendors', options),
         ]);
 
-        if (dataTx.success && Array.isArray(dataTx.data)) setTransactions(dataTx.data);
-        if (dataV.success && Array.isArray(dataV.data)) setVendors(dataV.data);
+        if (!dataTx.success || !Array.isArray(dataTx.data) || !dataV.success || !Array.isArray(dataV.data)) {
+          throw new Error('Database returned an invalid response.');
+        }
+        setTransactions(dataTx.data);
+        setVendors(dataV.data);
         setIsSQLConnected(true);
         setIsLoading(false);
         toast.dismiss('db-connect');
       } catch (err) {
-        if (!controller.signal.aborted) console.warn('Could not fetch from local SQL server API:', err);
+        if (!controller.signal.aborted) {
+          console.warn('Could not fetch from SQL server API:', err);
+          setIsSQLConnected(false);
+          toast.error('Could not load data from the database.');
+        }
       }
     }
 
@@ -92,36 +79,6 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       controller.abort();
       toast.dismiss('db-connect');
-    };
-  }, []);
-
-  // ── Realtime Firebase Subscriptions (Fallback / Sync) ────────
-  useEffect(() => {
-    const unsubTx = subscribeTransactions((remoteTxs) => {
-      if (remoteTxs && remoteTxs.length > 0) {
-        setTransactions(remoteTxs);
-        setIsFirebaseConnected(true);
-      }
-    });
-
-    const unsubV = subscribeVendors((remoteVendors) => {
-      if (remoteVendors && remoteVendors.length > 0) {
-        setVendors(remoteVendors);
-        setIsFirebaseConnected(true);
-      }
-    });
-
-    const unsubL = subscribeLogs((remoteLogs) => {
-      if (remoteLogs && remoteLogs.length > 0) {
-        setLogs(remoteLogs);
-        setIsFirebaseConnected(true);
-      }
-    });
-
-    return () => {
-      if (typeof unsubTx === 'function') unsubTx();
-      if (typeof unsubV === 'function') unsubV();
-      if (typeof unsubL === 'function') unsubL();
     };
   }, []);
 
@@ -173,21 +130,24 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     // 2. Persist to Local SQL Database via API
     try {
-      await fetch('/api/transactions', {
+      const response = await fetch('/api/transactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...newTx, refId: newTx.id }),
       });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || 'Failed to save transaction.');
+      }
       toast.success(`Saved: ${newTx.title}`, { description: `₹${newTx.amount.toLocaleString('en-IN')} · ${newTx.vendorName}` });
     } catch (e) {
       console.error('Failed to post transaction to SQL database:', e);
-      toast.error('Could not save to the database', { description: 'The entry is shown locally only.' });
+      setTransactions(prev => prev.filter(t => t.id !== newTx.id));
+      toast.error('Could not save to the database', { description: e instanceof Error ? e.message : undefined });
+      return;
     }
 
-    // 3. Sync with Firebase if configured
-    saveTransactionToFirebase(newTx);
-
-    // 4. Update vendor balance if linked
+    // Update vendor balance if linked
     if (txData.vendorId) {
       setVendors(prev =>
         prev.map(v => {
@@ -201,23 +161,11 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             paid += txData.amount;
           }
           const updatedVendor = { ...v, totalBilled: billed, totalPaid: paid, pendingBalance: billed - paid };
-          saveVendorToFirebase(updatedVendor);
           return updatedVendor;
         })
       );
     }
 
-    // Auto-create log entry
-    const newLog: LogEntry = {
-      id: `LOG-${Date.now()}`,
-      transactionId: newTx.id,
-      status: 'PENDING',
-      note: 'Entry created and saved to database.',
-      createdAt: new Date().toISOString(),
-      createdBy: 'System',
-    };
-    setLogs(prev => [newLog, ...prev]);
-    saveLogToFirebase(newLog);
   };
 
   const settleVendorPayment = async (
@@ -246,23 +194,17 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const deleteTransaction = async (id: string) => {
-    setTransactions(prev => prev.filter(t => t.id !== id));
-    
     // Delete from SQL Database
     try {
-      await fetch(`/api/transactions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/transactions?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Database rejected the deletion.');
+      setTransactions(prev => prev.filter(t => t.id !== id));
       toast.success('Transaction deleted');
     } catch (e) {
       console.error('Failed to delete transaction from SQL database:', e);
+      toast.error('Could not delete the transaction from the database.');
     }
 
-    deleteTransactionFromFirebase(id);
-
-    setLogs(prev => {
-      const logsToDelete = prev.filter(l => l.transactionId === id);
-      logsToDelete.forEach(l => deleteLogFromFirebase(l.id));
-      return prev.filter(l => l.transactionId !== id);
-    });
   };
 
   // ── Vendors ───────────────────────────────────────────────
@@ -274,29 +216,34 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       totalPaid: 0,
       pendingBalance: 0,
     };
-    setVendors(prev => [...prev, newVendor]);
-
     // Save to Local SQL DB
     try {
-      await fetch('/api/vendors', {
+      const response = await fetch('/api/vendors', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newVendor),
       });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || 'Failed to save vendor.');
+      }
+      setVendors(prev => [...prev, result.data]);
       toast.success(`Vendor added: ${newVendor.name}`);
     } catch (e) {
       console.error('Failed to save vendor to SQL database:', e);
+      toast.error('Could not save the vendor', { description: e instanceof Error ? e.message : undefined });
     }
 
-    saveVendorToFirebase(newVendor);
   };
 
   const deleteVendor = async (id: string) => {
-    setVendors(prev => prev.filter(v => v.id !== id));
     try {
-      await fetch(`/api/vendors?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const response = await fetch(`/api/vendors?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Database rejected the deletion.');
+      setVendors(prev => prev.filter(v => v.id !== id));
     } catch (e) {
       console.error('Failed to delete vendor from SQL database:', e);
+      toast.error('Could not delete the vendor from the database.');
     }
   };
 
@@ -316,30 +263,13 @@ export const KhataProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   };
 
-  // ── Logs ──────────────────────────────────────────────────
-  const addLog = (logData: Omit<LogEntry, 'id'>) => {
-    const newLog: LogEntry = { ...logData, id: `LOG-${Date.now()}` };
-    setLogs(prev => [newLog, ...prev]);
-    saveLogToFirebase(newLog);
-  };
-
-  const getLogsForTransaction = (transactionId: string) =>
-    logs.filter(l => l.transactionId === transactionId)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  const deleteLog = (logId: string) => {
-    setLogs(prev => prev.filter(l => l.id !== logId));
-    deleteLogFromFirebase(logId);
-  };
-
   return (
     <KhataContext.Provider value={{
-      transactions, vendors, categoriesBudget, logs, isLoading,
+      transactions, vendors, categoriesBudget, isLoading,
       totalExpenses, totalYouWillGive, totalYouWillGet, totalGSTCredit,
-      isFirebaseConnected, isSQLConnected, refreshTransactions,
+      isSQLConnected, refreshTransactions,
       addTransaction, settleVendorPayment, deleteTransaction,
       addVendor, deleteVendor, getVendorById, getVendorTransactions,
-      addLog, getLogsForTransaction, deleteLog,
     }}>
       {children}
     </KhataContext.Provider>

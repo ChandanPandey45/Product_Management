@@ -109,7 +109,6 @@ export default function VendorsPage() {
     setErrors(errs);
     if (Object.keys(errs).length > 0) return;
     addVendor(formData);
-    toast.success(`Vendor "${formData.name.trim()}" added`);
     setIsAddOpen(false);
     setFormData(EMPTY_FORM);
   };

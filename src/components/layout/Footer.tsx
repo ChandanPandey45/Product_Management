@@ -14,7 +14,6 @@ const LINKS = [
   { href: '/gyan', label: 'Gyan Fresh' },
   { href: '/fun-friday', label: 'Fun Friday' },
   { href: '/extension', label: 'Sync Extension' },
-  { href: '/logs', label: 'Logs' },
   { href: '/reports', label: 'Reports' },
 ];
 

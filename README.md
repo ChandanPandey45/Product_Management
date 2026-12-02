@@ -31,13 +31,14 @@ There are two ways to sync:
 
 1. Push the project to GitHub and import it in Vercel.
 2. Add these environment variables in Vercel: `DATABASE_URL` (the Neon **pooled**
-   connection string), `IMPORT_SECRET` (a long random value) and the
-   `NEXT_PUBLIC_FIREBASE_*` values from `.env`.
+   connection string) and `IMPORT_SECRET` (a long random value).
 3. Deploy. Run `npx prisma db push` from your PC whenever `prisma/schema.prisma` changes.
 
-The app has no login yet: anyone who knows the address can open and edit the data.
+The app has no access protection: anyone who knows the address can open and edit the data.
 Keep the address private, or turn on Vercel's Deployment Protection. Protected
 (preview) addresses also block the extension, so give it the public production address.
+Firebase-only transactions, vendors and activity logs are not migrated to SQL and
+are no longer displayed. Removing the integration does not delete remote Firebase data.
 
 ## Browser extension
 
