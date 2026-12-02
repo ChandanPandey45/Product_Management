@@ -25,13 +25,14 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    if (paymentStatus !== undefined && paymentStatus !== 'PAID' && paymentStatus !== 'PENDING') {
+      return NextResponse.json({ success: false, message: 'Invalid payment status.' }, { status: 400 });
+    }
 
     const calculatedTotal = dayTotal || items.reduce((s: number, i: any) => s + (Number(i.qty || 0) * Number(i.rate || 0)), 0);
 
-    // Save to FruitLog & FruitItem dedicated tables
-    let fruitLogRecord = null;
-    try {
-      fruitLogRecord = await prisma.fruitLog.create({
+    const fruitLogRecord = await prisma.$transaction(async db => {
+      const log = await db.fruitLog.create({
         data: {
           date: date || new Date().toISOString().split('T')[0],
           dayOfWeek: dayOfWeek || null,
@@ -49,40 +50,71 @@ export async function POST(request: Request) {
         },
         include: { items: true },
       });
-    } catch (dbErr: any) {
-      console.warn('Dedicated FruitLog table save notice:', dbErr?.message);
-    }
-
-    // Also sync to main Transaction expense ledger
-    const summary = items.map((i: any) => `${i.qty} ${i.unit} ${i.name}`).join(', ');
-    const tx = await prisma.transaction.create({
-      data: {
-        refId: `FRUIT-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-        type: 'EXPENSE',
-        title: `Fruit Purchase (${date}): ${summary.slice(0, 60)}`,
-        category: 'Pantry & Beverages',
-        vendorName: 'Local Fruit Vendor',
-        amount: calculatedTotal,
-        paidAmount: paymentStatus === 'PAID' ? calculatedTotal : 0,
-        status: paymentStatus || 'PAID',
-        paymentMode: 'CASH',
-        date: date || new Date().toISOString().split('T')[0],
-        invoiceNo: `FRUIT-${Date.now().toString().slice(-6)}`,
-        notes: `Fruit Register entry. Status: ${paymentStatus}. Items: ${summary}`,
-        gstAmount: 0,
-      },
+      const summary = items.map((i: any) => `${i.qty} ${i.unit} ${i.name}`).join(', ');
+      await db.transaction.create({
+        data: {
+          refId: `FRUIT-LOG-${log.id}`,
+          type: 'EXPENSE',
+          title: `Fruit Purchase (${date}): ${summary.slice(0, 60)}`,
+          category: 'Pantry & Beverages',
+          vendorName: 'Local Fruit Vendor',
+          amount: calculatedTotal,
+          paidAmount: (paymentStatus || 'PAID') === 'PAID' ? calculatedTotal : 0,
+          status: paymentStatus || 'PAID',
+          paymentMode: 'CASH',
+          date: date || new Date().toISOString().split('T')[0],
+          invoiceNo: `FRUIT-${Date.now().toString().slice(-6)}`,
+          notes: `Fruit Register entry. Status: ${paymentStatus}. Items: ${summary}`,
+          gstAmount: 0,
+        },
+      });
+      return log;
     });
 
     return NextResponse.json({
       success: true,
       message: 'Fruit purchase logged to SQL Database successfully',
-      data: fruitLogRecord || tx,
+      data: fruitLogRecord,
     });
   } catch (error: any) {
     return NextResponse.json(
       { success: false, message: error?.message || 'Failed to save fruit log' },
       { status: 400 }
     );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body: unknown = await request.json();
+    if (!body || typeof body !== 'object' || !('ids' in body) || !('paymentStatus' in body) ||
+        !Array.isArray(body.ids) || body.ids.length === 0 ||
+        !body.ids.every((id: unknown) => typeof id === 'string' && id.length > 0) ||
+        new Set(body.ids).size !== body.ids.length ||
+        (body.paymentStatus !== 'PAID' && body.paymentStatus !== 'PENDING')) {
+      return NextResponse.json({ success: false, message: 'Valid fruit IDs and payment status are required.' }, { status: 400 });
+    }
+
+    const ids: string[] = body.ids;
+    const paymentStatus = body.paymentStatus;
+    await prisma.$transaction(async db => {
+      const logs = await db.fruitLog.findMany({ where: { id: { in: ids } } });
+      if (logs.length !== ids.length) throw new Error('Some fruit entries are not saved in the database. Reload or import them first.');
+      await db.fruitLog.updateMany({ where: { id: { in: ids } }, data: { paymentStatus } });
+      for (const log of logs) {
+        await db.transaction.updateMany({
+          where: { refId: `FRUIT-LOG-${log.id}` },
+          data: { status: paymentStatus, paidAmount: paymentStatus === 'PAID' ? log.dayTotal : 0 },
+        });
+      }
+    });
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Failed to update fruit payment status:', error);
+    return NextResponse.json({
+      success: false,
+      message: error instanceof Error ? error.message : 'Failed to update fruit payment status.',
+    }, { status: 400 });
   }
 }
 

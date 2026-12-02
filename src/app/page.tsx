@@ -10,6 +10,7 @@ import {
   BalanceStats, BudgetList, PeriodFilter, RecentTransactions, SourceBreakdown, SpendOverview, VendorDues,
 } from '@/components/dashboard/DashboardSections';
 import { periodSummary, type PeriodKey } from '@/lib/dashboardStats';
+import { pendingBills, type FruitBill } from '@/lib/pendingBills';
 import { useLocalSync } from '@/lib/useLocalSync';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -52,6 +53,27 @@ export default function DashboardPage() {
   const canSync = useLocalSync();
   const [period, setPeriod] = React.useState<PeriodKey>('month');
   const summary = periodSummary(transactions, period);
+  const [fruitBills, setFruitBills] = React.useState<FruitBill[] | null>(null);
+  const [fruitBillsLoading, setFruitBillsLoading] = React.useState(true);
+  React.useEffect(() => {
+    const controller = new AbortController();
+    async function loadFruitBills() {
+      try {
+        const response = await fetch('/api/fruits', { signal: controller.signal, cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error(result.message || 'Failed to load fruit register');
+        }
+        setFruitBills(result.data);
+      } catch (error) {
+        if (!controller.signal.aborted) console.error('Failed to load pending fruit bills:', error);
+      } finally {
+        if (!controller.signal.aborted) setFruitBillsLoading(false);
+      }
+    }
+    loadFruitBills();
+    return () => controller.abort();
+  }, []);
   const [payVendor, setPayVendor] = React.useState<{ id: string; name: string; due: number } | null>(null);
   const [payAmount, setPayAmount] = React.useState('');
   const [payMode, setPayMode] = React.useState<'UPI' | 'CASH' | 'NET_BANKING'>('UPI');
@@ -102,7 +124,8 @@ export default function DashboardPage() {
                 <SpendOverview summary={summary} />
               </div>
               <BalanceStats
-                outstanding={periodSummary(transactions, 'all')}
+                outstanding={fruitBills ? pendingBills(transactions, fruitBills) : null}
+                outstandingLoading={fruitBillsLoading}
                 vendors={vendors}
                 youWillGive={totalYouWillGive}
                 youWillGet={totalYouWillGet}

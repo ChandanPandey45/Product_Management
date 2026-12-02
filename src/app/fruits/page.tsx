@@ -164,7 +164,7 @@ function parseNumber(val: any): number {
 
 export default function FruitsPage() {
   const router = useRouter();
-  const { addTransaction } = useKhata();
+  const { refreshTransactions } = useKhata();
   const [logs, setLogs] = useState<FruitDayLog[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isSyncingDb, setIsSyncingDb] = useState(false);
@@ -383,24 +383,50 @@ export default function FruitsPage() {
     return filteredLogs.reduce((sum, log) => sum + log.items.length, 0);
   }, [filteredLogs]);
 
-  // Toggle payment status for a specific log entry
-  const togglePaymentStatus = (id: string) => {
-    setLogs(prev => prev.map(l => {
-      if (l.id === id) {
-        const newStatus: 'PAID' | 'PENDING' = l.paymentStatus === 'PAID' ? 'PENDING' : 'PAID';
-        return { ...l, paymentStatus: newStatus };
+  const updatePaymentStatus = async (ids: string[], paymentStatus: 'PAID' | 'PENDING') => {
+    if (!ids.length || isSyncingDb) return false;
+    setIsSyncingDb(true);
+    try {
+      const response = await fetch('/api/fruits', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids, paymentStatus }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Failed to update fruit payment status.');
+      const changed = new Set(ids);
+      setLogs(prev => prev.map(log => changed.has(log.id) ? { ...log, paymentStatus } : log));
+      try {
+        await refreshTransactions();
+      } catch (error) {
+        console.error('Failed to refresh transactions:', error);
+        toast.warning('Payment status saved, but the expense ledger could not be refreshed.');
       }
-      return l;
-    }));
+      return true;
+    } catch (error) {
+      console.error('Failed to update fruit payment status:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to update fruit payment status.');
+      return false;
+    } finally {
+      setIsSyncingDb(false);
+    }
   };
 
-  // Bulk Mark Paid Up To 10-Aug-2026
-  const markPaidUpTo10Aug = () => {
-    setLogs(prev => prev.map(l => {
-      if (!parseFlexibleDate(l.date).isValid || !isDateOnOrBeforeCutoff(l.date, DEFAULT_PAID_CUTOFF_DATE)) return l;
-      return { ...l, paymentStatus: 'PAID' };
-    }));
-    toast.success('All fruit purchases up to 10-Aug-2026 are marked as paid.');
+  const togglePaymentStatus = (id: string) => {
+    const log = logs.find(l => l.id === id);
+    if (log) void updatePaymentStatus([id], log.paymentStatus === 'PAID' ? 'PENDING' : 'PAID');
+  };
+
+  const markPaidUpTo10Aug = async () => {
+    const ids = logs.filter(l => l.paymentStatus === 'PENDING' &&
+      parseFlexibleDate(l.date).isValid && isDateOnOrBeforeCutoff(l.date, DEFAULT_PAID_CUTOFF_DATE)).map(l => l.id);
+    if (!ids.length) {
+      toast.info('No unpaid fruit purchases up to 10-Aug-2026.');
+      return;
+    }
+    if (await updatePaymentStatus(ids, 'PAID')) {
+      toast.success('All fruit purchases up to 10-Aug-2026 are marked as paid.');
+    }
   };
 
   // Handle adding new item row in form
@@ -467,20 +493,10 @@ export default function FruitsPage() {
     const dateLabel = dateParsed.dateFormatted || logDate;
     const paymentStatus: 'PAID' | 'PENDING' = isDateOnOrBeforeCutoff(dateLabel, DEFAULT_PAID_CUTOFF_DATE) ? 'PAID' : 'PENDING';
 
-    const newLog: FruitDayLog = {
-      id: `flog-${Date.now()}`,
-      date: dateLabel,
-      dayOfWeek: dateParsed.dayOfWeek,
-      items: formattedItems,
-      dayTotal,
-      paymentStatus,
-    };
-
-    setLogs(prev => [newLog, ...prev]);
-
-    // Persist directly to SQL DB via API POST /api/fruits
+    if (isSyncingDb) return;
+    setIsSyncingDb(true);
     try {
-      await fetch('/api/fruits', {
+      const response = await fetch('/api/fruits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -491,30 +507,25 @@ export default function FruitsPage() {
           items: formattedItems,
         }),
       });
+      const result = await response.json();
+      if (!response.ok || !result.success || !result.data) {
+        throw new Error(result.message || 'Failed to save fruit purchase.');
+      }
+      setLogs(prev => [result.data, ...prev]);
+      setIsFormOpen(false);
+      toast.success(`Fruit log saved for ${dateLabel} (₹${dayTotal.toLocaleString('en-IN')}).`);
+      try {
+        await refreshTransactions();
+      } catch (error) {
+        console.error('Failed to refresh transactions:', error);
+        toast.warning('Fruit log saved, but the expense ledger could not be refreshed.');
+      }
     } catch (apiErr) {
-      console.warn('API POST /api/fruits warning:', apiErr);
+      console.error('Failed to save fruit purchase:', apiErr);
+      toast.error(apiErr instanceof Error ? apiErr.message : 'Failed to save fruit purchase.');
+    } finally {
+      setIsSyncingDb(false);
     }
-
-    // Also sync to Khata context
-    const itemsSummary = formattedItems.map(i => `${i.qty} ${i.unit} ${i.name}`).join(', ');
-    addTransaction({
-      type: 'EXPENSE',
-      title: `Fruit Purchase (${dateParsed.dayOfWeek || 'Scheduled'}): ${itemsSummary}`,
-      category: 'Pantry & Beverages',
-      vendorId: 'v-fruits',
-      vendorName: 'Local Fruit Vendor',
-      amount: dayTotal,
-      paidAmount: paymentStatus === 'PAID' ? dayTotal : 0,
-      status: paymentStatus,
-      paymentMode: 'CASH',
-      date: logDate,
-      invoiceNo: `FRUIT-${Date.now().toString().slice(-6)}`,
-      notes: `Logged via Fruits Register. Payment Status: ${paymentStatus}. Items: ${itemsSummary}`,
-      gstAmount: 0,
-    });
-
-    setIsFormOpen(false);
-    toast.success(`Fruit log saved for ${dateLabel} (₹${dayTotal.toLocaleString('en-IN')}).`);
   };
 
   // ── Smart Excel / CSV File Import Handler ──────────────────
@@ -769,7 +780,7 @@ export default function FruitsPage() {
             <Button variant="outline" size="sm" onClick={exportFruitRegisterExcel} disabled={logs.length === 0} className="gap-1.5">
               <Download className="w-4 h-4" /> Export
             </Button>
-            <Button variant="outline" size="sm" onClick={markPaidUpTo10Aug} disabled={logs.length === 0} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={markPaidUpTo10Aug} disabled={logs.length === 0 || isSyncingDb} className="gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> Mark paid till 10-Aug
             </Button>
             <Button size="sm" onClick={openNewForm} className="gap-1.5">
@@ -984,6 +995,7 @@ export default function FruitsPage() {
                               <button
                                 type="button"
                                 onClick={() => togglePaymentStatus(log.id)}
+                                disabled={isSyncingDb}
                                 aria-label={`${log.date} is ${isPaid ? 'paid' : 'pending'}. Click to mark as ${isPaid ? 'pending' : 'paid'}`}
                                 title="Click to toggle paid / pending"
                                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold inline-flex items-center gap-1 border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${isPaid
@@ -1200,7 +1212,7 @@ export default function FruitsPage() {
 
           <DialogFooter>
             <Button type="button" variant="outline" size="sm" onClick={() => setIsFormOpen(false)}>Cancel</Button>
-            <Button type="submit" size="sm" className="gap-1.5"><Check className="w-4 h-4" /> Save entry</Button>
+            <Button type="submit" size="sm" disabled={isSyncingDb} className="gap-1.5"><Check className="w-4 h-4" /> Save entry</Button>
           </DialogFooter>
         </form>
       </Dialog>

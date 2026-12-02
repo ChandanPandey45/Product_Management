@@ -15,7 +15,10 @@ export async function POST(request: Request) {
       await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(1947218301)`;
       const existing = await tx.fruitLog.findMany({ include: { items: true } });
       const { newDays, matched } = planFruitImport(days, existing);
-      const records = newDays.map(day => ({ ...day, id: randomUUID(), refId: `FRUIT-IMPORT-${randomUUID()}` }));
+      const records = newDays.map(day => {
+        const id = randomUUID();
+        return { ...day, id, refId: `FRUIT-LOG-${id}` };
+      });
       if (records.length) {
         await tx.fruitLog.createMany({
           data: records.map(({ id, date, dayOfWeek, dayTotal, paymentStatus }) =>

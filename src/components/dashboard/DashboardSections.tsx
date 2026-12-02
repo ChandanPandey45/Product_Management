@@ -132,9 +132,9 @@ function Stat({ label, value, sub, href }: { label: string; value: string; sub: 
   );
 }
 
-export function BalanceStats({ outstanding, vendors, youWillGive, youWillGet }: {
-  /** All-time summary: a bill stays due whatever period is selected. */
-  outstanding: PeriodSummary;
+export function BalanceStats({ outstanding, outstandingLoading, vendors, youWillGive, youWillGet }: {
+  outstanding: { pendingAmount: number; pendingCount: number } | null;
+  outstandingLoading: boolean;
   vendors: VendorType[];
   youWillGive: number;
   youWillGet: number;
@@ -153,9 +153,11 @@ export function BalanceStats({ outstanding, vendors, youWillGive, youWillGet }: 
       <Stat label="You will get" value={inr(youWillGet)} sub="Credit held with vendors right now" href="/vendors" />
       <Stat
         label="Pending bills"
-        value={inr(outstanding.pendingAmount)}
-        sub={`${outstanding.pendingCount} unpaid ${outstanding.pendingCount === 1 ? 'bill' : 'bills'}, all dates`}
-        href="/expenses"
+        value={outstanding ? inr(outstanding.pendingAmount) : outstandingLoading ? 'Loading…' : 'Unavailable'}
+        sub={outstanding
+          ? `${outstanding.pendingCount} unpaid ${outstanding.pendingCount === 1 ? 'bill' : 'bills'}, all dates`
+          : outstandingLoading ? 'Loading fruit register' : 'Could not load fruit register'}
+        href="/fruits"
       />
     </div>
   );

@@ -7,6 +7,12 @@ including their payment status; re-importing the same sheet does not add them ag
 If an existing date has different items, the import stops without changing the database.
 Previously saved duplicate entries are not removed automatically.
 
+The dashboard's pending bills use the fruit register for fruit purchases and the
+expense ledger for other bills. Old fruit ledger entries are retained for history
+but are not counted again. Mark fruit purchases paid in the register to update
+their pending status. Older ledger entries without a register link retain their
+original status. Vendor payments recorded separately are not allocated to individual bills.
+
 ## Order sync
 
 A sync only adds orders that are not in the database yet, within the chosen date range
@@ -63,5 +69,6 @@ reload button on the extensions page.
 
 ```
 node --test tests/sync-replacement.test.cjs tests/extension-parse.test.mjs
+node --test tests/pending-bills.test.cjs tests/fruit-payment.test.cjs
 python tests/test_item_lines.py
 ```
